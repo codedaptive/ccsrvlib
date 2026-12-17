@@ -1,0 +1,17 @@
+[package]
+name = "ccsrv-state"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ccsrv-identity.workspace = true
+sha2.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+ccsrv-owner-only.workspace = true
+ccsrv-pipes.workspace = true
+
+[dev-dependencies]
+ccsrv-testkit.workspace = true

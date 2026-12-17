@@ -1,0 +1,15 @@
+[package]
+name = "ccsrv-http-server"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ccsrv-http.workspace = true
+ccsrv-identity.workspace = true
+ccsrv-ready.workspace = true
+ccsrv-sessions.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+ccsrv-testkit.workspace = true

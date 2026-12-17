@@ -1,0 +1,10 @@
+[package]
+name = "ccsrv-relay"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ccsrv-link.workspace = true
+ccsrv-parent.workspace = true
+ccsrv-reach.workspace = true

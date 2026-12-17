@@ -1,0 +1,38 @@
+# ccsrvlib: the infrastructure a Code Chi tool's server is built from (SPEC-ccsrvlib.md). No program logic.
+[workspace]
+members = ["crates/*"]
+resolver = "2"
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+libc = "0.2"
+# Moot's PersistenceKit, the database every Code Chi tool opens through ccsrv-db. A tag, never a branch.
+persistence-kit = { git = "https://github.com/codedaptive/moot-system", tag = "v1.1.9" }
+ccsrv-hello = { path = "crates/ccsrv-hello" }
+ccsrv-host = { path = "crates/ccsrv-host" }
+ccsrv-http = { path = "crates/ccsrv-http" }
+ccsrv-http-server = { path = "crates/ccsrv-http-server" }
+ccsrv-identity = { path = "crates/ccsrv-identity" }
+ccsrv-install = { path = "crates/ccsrv-install" }
+ccsrv-link = { path = "crates/ccsrv-link" }
+ccsrv-local = { path = "crates/ccsrv-local" }
+ccsrv-lockfile = { path = "crates/ccsrv-lockfile" }
+ccsrv-owner-only = { path = "crates/ccsrv-owner-only" }
+ccsrv-parent = { path = "crates/ccsrv-parent" }
+ccsrv-pipes = { path = "crates/ccsrv-pipes" }
+ccsrv-process = { path = "crates/ccsrv-process" }
+ccsrv-reach = { path = "crates/ccsrv-reach" }
+ccsrv-ready = { path = "crates/ccsrv-ready" }
+ccsrv-server-lock = { path = "crates/ccsrv-server-lock" }
+ccsrv-sessions = { path = "crates/ccsrv-sessions" }
+ccsrv-state = { path = "crates/ccsrv-state" }
+ccsrv-stop = { path = "crates/ccsrv-stop" }
+ccsrv-supervise = { path = "crates/ccsrv-supervise" }
+ccsrv-testkit = { path = "crates/ccsrv-testkit" }

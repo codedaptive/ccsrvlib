@@ -1,0 +1,17 @@
+[package]
+name = "ccsrv-lockfile"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ccsrv-process.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+ccsrv-owner-only.workspace = true
+
+[dev-dependencies]
+ccsrv-testkit.workspace = true
+
+[target.'cfg(windows)'.dev-dependencies]
+ccsrv-owner-only = { workspace = true, features = ["test-support"] }

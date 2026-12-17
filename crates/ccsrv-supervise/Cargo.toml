@@ -1,0 +1,11 @@
+[package]
+name = "ccsrv-supervise"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ccsrv-identity.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true

@@ -1,0 +1,10 @@
+[package]
+name = "ccsrv-ipc"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ccsrv-local.workspace = true
+ccsrv-pipes.workspace = true
+ccsrv-ready.workspace = true

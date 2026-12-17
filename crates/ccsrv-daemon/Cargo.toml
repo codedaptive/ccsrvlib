@@ -1,0 +1,15 @@
+[package]
+name = "ccsrv-daemon"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ccsrv-identity.workspace = true
+ccsrv-state.workspace = true
+ccsrv-hello.workspace = true
+ccsrv-install.workspace = true
+ccsrv-server-lock.workspace = true
+ccsrv-stop.workspace = true
+ccsrv-host.workspace = true
+ccsrv-supervise.workspace = true

@@ -1,0 +1,28 @@
+# Jin runs each crate's tests against the files it compiles and reads.
+[[runner]]
+name = "rs"
+kind = "cargo"
+roots = [
+    "crates/ccsrv-db",
+    "crates/ccsrv-hello",
+    "crates/ccsrv-host",
+    "crates/ccsrv-http",
+    "crates/ccsrv-http-server",
+    "crates/ccsrv-identity",
+    "crates/ccsrv-install",
+    "crates/ccsrv-link",
+    "crates/ccsrv-local",
+    "crates/ccsrv-lockfile",
+    "crates/ccsrv-owner-only",
+    "crates/ccsrv-parent",
+    "crates/ccsrv-pipes",
+    "crates/ccsrv-process",
+    "crates/ccsrv-reach",
+    "crates/ccsrv-ready",
+    "crates/ccsrv-server-lock",
+    "crates/ccsrv-sessions",
+    "crates/ccsrv-state",
+    "crates/ccsrv-stop",
+    "crates/ccsrv-supervise",
+    "crates/ccsrv-testkit",
+]

@@ -1,0 +1,10 @@
+[package]
+name = "ccsrv-mcp"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ccsrv-http.workspace = true
+ccsrv-sessions.workspace = true
+ccsrv-http-server.workspace = true

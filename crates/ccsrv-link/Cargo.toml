@@ -1,0 +1,11 @@
+[package]
+name = "ccsrv-link"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ccsrv-identity.workspace = true
+ccsrv-local.workspace = true
+ccsrv-sessions.workspace = true
+serde_json.workspace = true

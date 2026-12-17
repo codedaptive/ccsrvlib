@@ -1,0 +1,18 @@
+[package]
+name = "ccsrv-host"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ccsrv-hello.workspace = true
+ccsrv-identity.workspace = true
+ccsrv-local.workspace = true
+ccsrv-process.workspace = true
+ccsrv-ready.workspace = true
+ccsrv-server-lock.workspace = true
+ccsrv-state.workspace = true
+
+[dev-dependencies]
+ccsrv-testkit.workspace = true
+serde_json.workspace = true
