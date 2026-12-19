@@ -1,3 +1,5 @@
+<img src="docs/assets/ccsrvlib-hero.png" alt="Code Chi ccsrvlib. Local servers and storage." width="100%">
+
 <div align="center">
 
 # Code Chi server library (ccsrvlib)
@@ -16,6 +18,7 @@ A developer tool that runs beside coding agents ends up needing the same infrast
 
 ccsrvlib holds that infrastructure once, as small Rust crates. A tool builds its own server from the crates it needs and keeps all of its own logic in its own code. A tool that only needs a database depends on `ccsrv-db` alone.
 
+[![release](https://img.shields.io/github/v/tag/codedaptive/ccsrvlib?label=release&color=success)](https://github.com/codedaptive/ccsrvlib/tags)
 ![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue)
 ![license](https://img.shields.io/badge/license-MIT-success)
 
