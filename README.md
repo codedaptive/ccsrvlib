@@ -1,3 +1,5 @@
+<img src="docs/assets/ccsrvlib-hero.png" alt="Code Chi ccsrvlib. Local servers and storage." width="100%">
+
 <div align="center">
 
 # Code Chi server library (ccsrvlib)
