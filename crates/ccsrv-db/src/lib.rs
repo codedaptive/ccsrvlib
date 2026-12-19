@@ -8,6 +8,7 @@ mod db_error_display;
 mod db_open;
 mod db_read;
 mod db_schema_version;
+mod db_vacuum;
 mod db_write;
 mod is_local_disk;
 mod open_mode;
