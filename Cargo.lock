@@ -136,7 +136,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-daemon"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-hello",
  "ccsrv-host",
@@ -150,7 +150,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-db"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-testkit",
  "libc",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-hello"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-identity",
  "ccsrv-local",
@@ -169,7 +169,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-host"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-hello",
  "ccsrv-identity",
@@ -184,14 +184,14 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-http"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-testkit",
 ]
 
 [[package]]
 name = "ccsrv-http-server"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-http",
  "ccsrv-identity",
@@ -203,11 +203,11 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-identity"
-version = "1.1.0"
+version = "1.1.1"
 
 [[package]]
 name = "ccsrv-install"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-identity",
  "ccsrv-testkit",
@@ -216,7 +216,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-ipc"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-local",
  "ccsrv-pipes",
@@ -225,7 +225,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-link"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-identity",
  "ccsrv-local",
@@ -235,14 +235,14 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-local"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-pipes",
 ]
 
 [[package]]
 name = "ccsrv-lock"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-lockfile",
  "ccsrv-owner-only",
@@ -250,7 +250,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-lockfile"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-owner-only",
  "ccsrv-process",
@@ -259,7 +259,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-mcp"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-http",
  "ccsrv-http-server",
@@ -268,7 +268,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-owner-only"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-testkit",
  "windows-sys",
@@ -276,14 +276,14 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-parent"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-process",
 ]
 
 [[package]]
 name = "ccsrv-pipes"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-owner-only",
  "ccsrv-ready",
@@ -293,7 +293,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-process"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-testkit",
  "libc",
@@ -302,7 +302,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-reach"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-hello",
  "ccsrv-identity",
@@ -315,7 +315,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-ready"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "libc",
  "windows-sys",
@@ -323,7 +323,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-relay"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-link",
  "ccsrv-parent",
@@ -332,7 +332,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-server-lock"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-lockfile",
  "ccsrv-process",
@@ -343,14 +343,14 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-sessions"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-ready",
 ]
 
 [[package]]
 name = "ccsrv-state"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-identity",
  "ccsrv-owner-only",
@@ -362,14 +362,14 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-stop"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "libc",
 ]
 
 [[package]]
 name = "ccsrv-supervise"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ccsrv-identity",
  "libc",
@@ -377,7 +377,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-testkit"
-version = "1.1.0"
+version = "1.1.1"
 
 [[package]]
 name = "cfg-if"

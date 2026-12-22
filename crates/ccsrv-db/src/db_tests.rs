@@ -19,6 +19,87 @@ fn note(id: &str) -> BTreeMap<String, TypedValue> {
     BTreeMap::from([("id".to_string(), TypedValue::Text(id.into())), ("body".to_string(), TypedValue::Text("b".into()))])
 }
 
+fn schema_with_extra(include_extra: bool) -> SchemaDeclaration {
+    let mut tables = vec![TableDeclaration::new(
+        "notes",
+        vec![ColumnDeclaration::text("id"), ColumnDeclaration::bool_col("active")],
+        vec!["id".into()],
+    )];
+    if include_extra {
+        tables.push(TableDeclaration::new("extra", vec![ColumnDeclaration::text("id")], vec!["id".into()]));
+    }
+    SchemaDeclaration::new("ccsrv-db-test", 1, tables)
+}
+
+#[test]
+fn a_read_only_open_writes_nothing_and_reads_a_missing_table_as_empty() {
+    let tmp = TempDir::new("db-read-only-missing-table");
+    let path = tmp.join("t.db");
+    let db = Db::open(&path, &schema_with_extra(false), OpenMode::Write).unwrap();
+    db.write(|rows| {
+        let note = BTreeMap::from([
+            ("id".to_string(), TypedValue::Text("note-1".into())),
+            ("active".to_string(), TypedValue::Bool(true)),
+        ]);
+        rows.insert("notes", note).map(|_| ()).map_err(Db::kit)
+    }).unwrap();
+    drop(db);
+    let listing = || {
+        let mut names: Vec<String> = std::fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|name| !name.ends_with("-wal") && !name.ends_with("-shm"))
+            .collect();
+        names.sort();
+        names
+    };
+    let before = std::fs::read(&path).unwrap();
+    let listed = listing();
+
+    let db = Db::open(&path, &schema_with_extra(true), OpenMode::ReadOnly).unwrap();
+    db.read(|rows| {
+        assert_eq!(rows.count("extra", None).map_err(Db::kit)?, 0);
+        assert!(rows.query("extra", None, &[], None, None).map_err(Db::kit)?.is_empty());
+        assert!(rows.query_projected("extra", &["id"], None, &[], None, None).map_err(Db::kit)?.is_empty());
+        let (found, skipped) = rows.query_skip_corrupt("extra", None, &[], None, None).map_err(Db::kit)?;
+        assert_eq!((found.len(), skipped), (0, 0));
+        let projected = rows.query_projected_skip_corrupt("extra", &["id"], None, &[], None, None);
+        let (found, skipped) = projected.map_err(Db::kit)?;
+        assert_eq!((found.len(), skipped), (0, 0));
+        let notes = rows.query("notes", None, &[], None, None).map_err(Db::kit)?;
+        assert_eq!(notes.len(), 1);
+        assert_eq!(notes[0].get("id"), Some(&TypedValue::Text("note-1".into())));
+        assert_eq!(notes[0].get("active"), Some(&TypedValue::Bool(true)));
+        Ok(())
+    }).unwrap();
+    let note = BTreeMap::from([
+        ("id".to_string(), TypedValue::Text("note-2".into())),
+        ("active".to_string(), TypedValue::Bool(false)),
+    ]);
+    assert!(db.write(|rows| rows.insert("notes", note).map(|_| ()).map_err(Db::kit)).is_err());
+    assert!(db.vacuum().is_err());
+    drop(db);
+    assert_eq!(listing(), listed);
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+}
+
+#[test]
+fn a_write_open_creates_a_missing_declared_table() {
+    let tmp = TempDir::new("db-write-missing-table");
+    let path = tmp.join("t.db");
+    drop(Db::open(&path, &schema_with_extra(false), OpenMode::Write).unwrap());
+    let db = Db::open(&path, &schema_with_extra(true), OpenMode::Write).unwrap();
+    db.write(|rows| {
+        rows.insert("extra", BTreeMap::from([("id".to_string(), TypedValue::Text("extra-1".into()))]))
+            .map(|_| ())
+            .map_err(Db::kit)
+    }).unwrap();
+    assert_eq!(db.read(|rows| rows.count("extra", None).map_err(Db::kit)).unwrap(), 1);
+    drop(db);
+    let db = Db::open(&path, &schema_with_extra(true), OpenMode::ReadOnly).unwrap();
+    assert_eq!(db.read(|rows| rows.count("extra", None).map_err(Db::kit)).unwrap(), 1);
+}
+
 #[test]
 fn a_database_is_created_written_whole_and_reopened() {
     let tmp = TempDir::new("db-create");

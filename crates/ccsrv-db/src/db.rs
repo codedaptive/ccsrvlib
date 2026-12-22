@@ -1,5 +1,3 @@
-//! An open database.
-
 use persistence_kit::{SchemaDeclaration, SqliteStorage};
 use std::path::PathBuf;
 
@@ -9,4 +7,5 @@ pub struct Db {
     pub path: PathBuf,
     pub(crate) storage: SqliteStorage,
     pub(crate) schema: SchemaDeclaration,
+    pub(crate) missing: Vec<String>,
 }

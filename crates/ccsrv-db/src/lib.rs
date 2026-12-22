@@ -11,6 +11,7 @@ mod db_schema_version;
 mod db_vacuum;
 mod db_write;
 mod is_local_disk;
+mod missing_tables_rows;
 mod open_mode;
 mod values;
 pub use db::Db;
