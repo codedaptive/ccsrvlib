@@ -33,9 +33,14 @@ Keep changes focused and describe what the change does and why. Before you send 
 they pass:
 
 ```bash
-cargo test
-cargo clippy --all-targets -- -D warnings
+make test GROUP=all
+make clippy
 ```
+
+The Make targets run Cargo offline, without Jin. `make test` defaults to `GROUP=unit`; use
+`GROUP=integration` for integration tests or `GROUP=all` for all test targets. To select a crate, use
+`make test-one DIR=crates/<crate> CLASS=unit`, with `CLASS=integration` or `CLASS=all` as alternatives;
+`DIR=.` selects the workspace. `CLASS` defaults to `unit`. Both test targets fail if no test passes.
 
 House rules for the code:
 
