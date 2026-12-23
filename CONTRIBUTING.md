@@ -47,9 +47,9 @@ test file, `DIR=crates/<crate>/tests/<file>.rs`, selects that test target regard
 For `test-one`, a `CLASS` value of `unit`, `integration` or `all` takes precedence over
 `CODETEAM_TEST_GROUP`, which takes precedence over `GROUP`; otherwise the default is `unit`. Other `CLASS`
 values do not select the group. A Cargo test run fails if no test passes. A path naming no crate, an unsupported
-path, or a missing selected integration test file exits with status 2. An absent path ending in `/rust` instead
-reports no tests and exits successfully. Other paths under `crates/<crate>/` select that crate when its
-`Cargo.toml` exists; their remaining path components are not checked.
+path, a path inside a crate other than a selected integration test file, or a missing selected integration test
+file exits with status 2. If `CODETEAM_ZONE` is set and its `<zone>/rust` path is absent, selecting that exact
+path instead reports no tests and exits successfully.
 
 House rules for the code:
 
