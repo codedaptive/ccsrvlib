@@ -23,15 +23,16 @@ endef
 test-one:
 	@test -n "$(DIR)" || { echo "test-one: set DIR"; exit 2; }
 	@set -f; $(call group_sel,test-one); d="$(patsubst %/,%,$(DIR))"; \
+	case "$$d" in */rust) [ -e "$$d" ] || { echo "test-one: no Rust port folder $$d: no tests"; exit 0; } ;; esac; \
 	case "$$d" in \
 	  .|crates) $(call run_counted,$(CARGO) test --offline --workspace $$sel $(CARGO_TEST_ARGS),test-one) ;; \
 	  crates/*/tests/*.rs) [ -f "$$d" ] || { echo "test-one: $$d does not exist"; exit 2; }; \
 	      c=$$(echo "$$d" | cut -d/ -f2); t=$$(basename "$$d" .rs); \
 	      $(call run_counted,$(CARGO) test --offline -p "$$c" --test "$$t" $(CARGO_TEST_ARGS),test-one) ;; \
 	  crates/*) c=$$(echo "$$d" | cut -d/ -f2); \
-	      [ -f "crates/$$c/Cargo.toml" ] || { echo "test-one: $$d holds no crate: no tests"; exit 0; }; \
+	      [ -f "crates/$$c/Cargo.toml" ] || { echo "test-one: $$d names no crate"; exit 2; }; \
 	      $(call run_counted,$(CARGO) test --offline -p "$$c" $$sel $(CARGO_TEST_ARGS),test-one) ;; \
-	  *) [ -e "$$d" ] && echo "test-one: $$d holds no Rust tests" || echo "test-one: $$d does not exist: no tests"; exit 0 ;; \
+	  *) echo "test-one: $$d is not ., crates, a crate or a crate test file"; exit 2 ;; \
 	esac
 
 test: TEST_GROUP = $(strip $(GROUP))
