@@ -38,9 +38,16 @@ make clippy
 ```
 
 The Make targets run Cargo offline, without Jin. `make test` defaults to `GROUP=unit`; use
-`GROUP=integration` for integration tests or `GROUP=all` for all test targets. To select a crate, use
-`make test-one DIR=crates/<crate> CLASS=unit`, with `CLASS=integration` or `CLASS=all` as alternatives;
-`DIR=.` selects the workspace. `CLASS` defaults to `unit`. Both test targets fail if no test passes.
+`GROUP=integration` for integration tests or `GROUP=all` for all test targets. `make check` runs Cargo check
+across the workspace and all targets; `make clippy` runs Clippy with warnings treated as errors.
+
+To select a crate, use `make test-one DIR=crates/<crate> GROUP=unit`, with `GROUP=integration` or
+`GROUP=all` as alternatives. `DIR=.` and `DIR=crates` select the workspace. A specific existing integration
+test file, `DIR=crates/<crate>/tests/<file>.rs`, selects that test target regardless of the group.
+For `test-one`, a `CLASS` value of `unit`, `integration` or `all` takes precedence over
+`CODETEAM_TEST_GROUP`, which takes precedence over `GROUP`; otherwise the default is `unit`. Other `CLASS`
+values do not select the group. A Cargo test run fails if no test passes. A path with no crate, or a non-crate
+path, reports no tests and exits successfully; a selected integration test file that does not exist fails.
 
 House rules for the code:
 
