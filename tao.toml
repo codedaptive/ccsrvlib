@@ -2,14 +2,6 @@ version = 1
 owner = "maintainers"
 baseline = ["standard@3"]
 
-[[override]]
-rule = "tm-change-adds-doc-comment-rust"
-off = true
-
-[[override]]
-rule = "tm-change-adds-comment-rust"
-exclude = ["crates/**/*_tests.rs", "crates/*/tests/**"]
-
 [[rule]]
 id = "clippy-warnings"
 engine = "clippy"

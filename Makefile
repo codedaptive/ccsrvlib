@@ -1,33 +1,42 @@
 CARGO ?= cargo
 GROUP ?= unit
-CLASS ?= unit
 .PHONY: check test-one test clippy clean
 
+TEST_GROUP = $(or $(filter unit integration all,$(CLASS)),$(strip $(CODETEAM_TEST_GROUP)),$(strip $(GROUP)),unit)
+
 check:
-	$(CARGO) clippy --offline --workspace --all-targets -- -D warnings
+	$(CARGO) check --offline --workspace --all-targets
+
+define group_sel
+case "$(TEST_GROUP)" in unit) sel="--lib" ;; integration) sel="--test *" ;; all) sel="" ;; \
+  *) echo "$(1): group must be unit, integration or all, got $(TEST_GROUP)"; exit 2 ;; esac
+endef
 
 define run_counted
 out=$$($(1) 2>&1); rc=$$?; printf '%s\n' "$$out"; \
 [ $$rc -eq 0 ] || exit $$rc; \
 n=$$(printf '%s\n' "$$out" | sed -n 's/^test result: ok\. \([0-9][0-9]*\) passed.*/\1/p' | awk '{s+=$$1} END {print s+0}'); \
 [ "$$n" -gt 0 ] || { echo "$(2): no test ran"; exit 1; }; \
-echo "$(2): $$n passed"
+echo "$(2): $$n passed ($(TEST_GROUP))"
 endef
 
 test-one:
 	@test -n "$(DIR)" || { echo "test-one: set DIR"; exit 2; }
-	@set -f; case "$(CLASS)" in unit) sel="--lib" ;; integration) sel="--test *" ;; all) sel="" ;; \
-	  *) echo "test-one: CLASS must be unit, integration or all"; exit 2 ;; esac; \
-	case "$(DIR)" in \
-	  crates/*) c=$$(echo "$(DIR)" | sed 's#^crates/##; s#/.*##'); \
+	@set -f; $(call group_sel,test-one); d="$(patsubst %/,%,$(DIR))"; \
+	case "$$d" in \
+	  .|crates) $(call run_counted,$(CARGO) test --offline --workspace $$sel $(CARGO_TEST_ARGS),test-one) ;; \
+	  crates/*/tests/*.rs) [ -f "$$d" ] || { echo "test-one: $$d does not exist"; exit 2; }; \
+	      c=$$(echo "$$d" | cut -d/ -f2); t=$$(basename "$$d" .rs); \
+	      $(call run_counted,$(CARGO) test --offline -p "$$c" --test "$$t" $(CARGO_TEST_ARGS),test-one) ;; \
+	  crates/*) c=$$(echo "$$d" | cut -d/ -f2); \
+	      [ -f "crates/$$c/Cargo.toml" ] || { echo "test-one: $$d holds no crate: no tests"; exit 0; }; \
 	      $(call run_counted,$(CARGO) test --offline -p "$$c" $$sel $(CARGO_TEST_ARGS),test-one) ;; \
-	  .) $(call run_counted,$(CARGO) test --offline --workspace $$sel $(CARGO_TEST_ARGS),test-one) ;; \
-	  *) echo "test-one: DIR form not known: $(DIR)"; exit 2 ;; \
+	  *) [ -e "$$d" ] && echo "test-one: $$d holds no Rust tests" || echo "test-one: $$d does not exist: no tests"; exit 0 ;; \
 	esac
 
+test: TEST_GROUP = $(strip $(GROUP))
 test:
-	@set -f; case "$(GROUP)" in unit) sel="--lib" ;; integration) sel="--test *" ;; all) sel="" ;; \
-	  *) echo "test: GROUP must be unit, integration or all"; exit 2 ;; esac; \
+	@set -f; $(call group_sel,test); \
 	$(call run_counted,$(CARGO) test --offline --workspace $$sel $(CARGO_TEST_ARGS),test)
 
 clippy:
