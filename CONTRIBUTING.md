@@ -46,8 +46,10 @@ To select a crate, use `make test-one DIR=crates/<crate> GROUP=unit`, with `GROU
 test file, `DIR=crates/<crate>/tests/<file>.rs`, selects that test target regardless of the group.
 For `test-one`, a `CLASS` value of `unit`, `integration` or `all` takes precedence over
 `CODETEAM_TEST_GROUP`, which takes precedence over `GROUP`; otherwise the default is `unit`. Other `CLASS`
-values do not select the group. A Cargo test run fails if no test passes. A path with no crate, or a non-crate
-path, reports no tests and exits successfully; a selected integration test file that does not exist fails.
+values do not select the group. A Cargo test run fails if no test passes. A path naming no crate, an unsupported
+path, or a missing selected integration test file exits with status 2. An absent path ending in `/rust` instead
+reports no tests and exits successfully. Other paths under `crates/<crate>/` select that crate when its
+`Cargo.toml` exists; their remaining path components are not checked.
 
 House rules for the code:
 
