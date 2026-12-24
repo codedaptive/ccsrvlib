@@ -62,7 +62,8 @@ Every source file is under 150 lines with one function, as in every Code Chi too
 
 `Db::open(path, schema, mode, &options)` requires `DbOptions::new(product)`. Construct the product with
 `ProductName::new`: it must contain at least one character, all lowercase ASCII letters, digits or hyphens;
-invalid names return `DbError::KeyBackup`.
+invalid names return `DbError::KeyBackup`. `DbError` is non-exhaustive: matches outside `ccsrv-db` must allow for
+additional variants.
 
 The default encryption option is `DbEncryption::FileDecides`. Unless overridden with
 `DbOptions::with_install_key_backup`, its install-key backup is product-named: on non-Windows systems,
