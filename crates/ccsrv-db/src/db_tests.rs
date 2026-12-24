@@ -1,10 +1,17 @@
 //! The database's promises: create and reopen, a newer schema refused, read-only never creates, writes commit or
 //! roll back whole.
 
-use super::{Db, DbError, OpenMode};
+use super::{Db, DbError, DbOptions, OpenMode, ProductName};
 use ::ccsrv_testkit::TempDir;
-use persistence_kit::{ColumnDeclaration, SchemaDeclaration, StoragePredicate, TableDeclaration, TypedValue};
+use persistence_kit::{
+    ColumnDeclaration, InstallKeyBackup, SchemaDeclaration, StoragePredicate, TableDeclaration, TypedValue,
+};
 use std::collections::BTreeMap;
+
+fn options(tmp: &TempDir) -> DbOptions {
+    DbOptions::new(ProductName::new("ccsrv-db-test").unwrap())
+        .with_install_key_backup(InstallKeyBackup::Directory(tmp.join("key-backup")))
+}
 
 fn schema(version: i32) -> SchemaDeclaration {
     let table = TableDeclaration::new(
@@ -35,7 +42,7 @@ fn schema_with_extra(include_extra: bool) -> SchemaDeclaration {
 fn a_read_only_open_writes_nothing_and_reads_a_missing_table_as_empty() {
     let tmp = TempDir::new("db-read-only-missing-table");
     let path = tmp.join("t.db");
-    let db = Db::open(&path, &schema_with_extra(false), OpenMode::Write).unwrap();
+    let db = Db::open(&path, &schema_with_extra(false), OpenMode::Write, &options(&tmp)).unwrap();
     db.write(|rows| {
         let note = BTreeMap::from([
             ("id".to_string(), TypedValue::Text("note-1".into())),
@@ -56,7 +63,7 @@ fn a_read_only_open_writes_nothing_and_reads_a_missing_table_as_empty() {
     let before = std::fs::read(&path).unwrap();
     let listed = listing();
 
-    let db = Db::open(&path, &schema_with_extra(true), OpenMode::ReadOnly).unwrap();
+    let db = Db::open(&path, &schema_with_extra(true), OpenMode::ReadOnly, &options(&tmp)).unwrap();
     db.read(|rows| {
         assert_eq!(rows.count("extra", None).map_err(Db::kit)?, 0);
         assert!(rows.query("extra", None, &[], None, None).map_err(Db::kit)?.is_empty());
@@ -87,8 +94,8 @@ fn a_read_only_open_writes_nothing_and_reads_a_missing_table_as_empty() {
 fn a_write_open_creates_a_missing_declared_table() {
     let tmp = TempDir::new("db-write-missing-table");
     let path = tmp.join("t.db");
-    drop(Db::open(&path, &schema_with_extra(false), OpenMode::Write).unwrap());
-    let db = Db::open(&path, &schema_with_extra(true), OpenMode::Write).unwrap();
+    drop(Db::open(&path, &schema_with_extra(false), OpenMode::Write, &options(&tmp)).unwrap());
+    let db = Db::open(&path, &schema_with_extra(true), OpenMode::Write, &options(&tmp)).unwrap();
     db.write(|rows| {
         rows.insert("extra", BTreeMap::from([("id".to_string(), TypedValue::Text("extra-1".into()))]))
             .map(|_| ())
@@ -96,7 +103,7 @@ fn a_write_open_creates_a_missing_declared_table() {
     }).unwrap();
     assert_eq!(db.read(|rows| rows.count("extra", None).map_err(Db::kit)).unwrap(), 1);
     drop(db);
-    let db = Db::open(&path, &schema_with_extra(true), OpenMode::ReadOnly).unwrap();
+    let db = Db::open(&path, &schema_with_extra(true), OpenMode::ReadOnly, &options(&tmp)).unwrap();
     assert_eq!(db.read(|rows| rows.count("extra", None).map_err(Db::kit)).unwrap(), 1);
 }
 
@@ -104,9 +111,9 @@ fn a_write_open_creates_a_missing_declared_table() {
 fn a_database_is_created_written_whole_and_reopened() {
     let tmp = TempDir::new("db-create");
     let path = tmp.join("state/t.db");
-    assert_eq!(Db::open(&path, &schema(1), OpenMode::ReadOnly).err(), Some(DbError::Missing(path.clone())));
+    assert_eq!(Db::open(&path, &schema(1), OpenMode::ReadOnly, &options(&tmp)).err(), Some(DbError::Missing(path.clone())));
     assert!(!path.exists());
-    let db = Db::open(&path, &schema(1), OpenMode::Write).unwrap();
+    let db = Db::open(&path, &schema(1), OpenMode::Write, &options(&tmp)).unwrap();
     db.write(|rows| rows.insert("notes", note("a")).map(|_| ()).map_err(Db::kit)).unwrap();
     let failed: Result<(), DbError> = db.write(|rows| {
         rows.insert("notes", note("b")).map_err(Db::kit)?;
@@ -116,7 +123,7 @@ fn a_database_is_created_written_whole_and_reopened() {
     let count = |db: &Db| db.read(|rows| rows.count("notes", None::<&StoragePredicate>).map_err(Db::kit)).unwrap();
     assert_eq!(count(&db), 1);
     drop(db);
-    let reader = Db::open(&path, &schema(1), OpenMode::ReadOnly).unwrap();
+    let reader = Db::open(&path, &schema(1), OpenMode::ReadOnly, &options(&tmp)).unwrap();
     assert_eq!(count(&reader), 1);
 }
 
@@ -124,9 +131,9 @@ fn a_database_is_created_written_whole_and_reopened() {
 fn a_newer_schema_is_refused_and_an_older_one_is_not_read() {
     let tmp = TempDir::new("db-versions");
     let path = tmp.join("t.db");
-    drop(Db::open(&path, &schema(2), OpenMode::Write).unwrap());
-    assert!(matches!(Db::open(&path, &schema(1), OpenMode::Write), Err(DbError::Newer { found: 2, ours: 1, .. })));
-    assert!(matches!(Db::open(&path, &schema(3), OpenMode::ReadOnly), Err(DbError::Older { found: 2, ours: 3, .. })));
+    drop(Db::open(&path, &schema(2), OpenMode::Write, &options(&tmp)).unwrap());
+    assert!(matches!(Db::open(&path, &schema(1), OpenMode::Write, &options(&tmp)), Err(DbError::Newer { found: 2, ours: 1, .. })));
+    assert!(matches!(Db::open(&path, &schema(3), OpenMode::ReadOnly, &options(&tmp)), Err(DbError::Older { found: 2, ours: 3, .. })));
 }
 
 #[test]
@@ -137,7 +144,7 @@ fn vacuum_gives_deleted_rows_bytes_back_to_the_disk() {
         let size = |p: std::path::PathBuf| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0);
         size(path.to_path_buf()) + size(path.with_extension("db-wal"))
     };
-    let db = Db::open(&path, &schema(1), OpenMode::Write).unwrap();
+    let db = Db::open(&path, &schema(1), OpenMode::Write, &options(&tmp)).unwrap();
     db.write(|rows| {
         for i in 0..200 {
             let body = TypedValue::Text("x".repeat(8192));
@@ -161,7 +168,8 @@ fn simultaneous_first_opens_all_succeed() {
     let opens: Vec<_> = (0..8)
         .map(|_| {
             let path = path.clone();
-            std::thread::spawn(move || Db::open(&path, &schema(1), OpenMode::Write).map(|_| ()))
+            let options = options(&tmp);
+            std::thread::spawn(move || Db::open(&path, &schema(1), OpenMode::Write, &options).map(|_| ()))
         })
         .collect();
     for open in opens {

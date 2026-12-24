@@ -153,6 +153,7 @@ name = "ccsrv-db"
 version = "1.1.1"
 dependencies = [
  "ccsrv-testkit",
+ "estate-encryption",
  "libc",
  "persistence-kit",
  "windows-sys",

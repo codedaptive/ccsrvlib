@@ -1,15 +1,18 @@
-use super::{is_local_disk, Db, DbError, OpenMode};
+use super::key_backup_for::key_backup_for;
+use super::refuse_keyed_for_off::refuse_keyed_for_off;
+use super::{is_local_disk, Db, DbEncryption, DbError, DbOptions, OpenMode};
 use persistence_kit::{BackendConfiguration, EstateConfiguration, RowKey, SchemaDeclaration, SqliteStorage, Storage};
 use std::path::Path;
 
 const BUSY_TIMEOUT_SECS: f64 = 30.0;
 
 impl Db {
-    /// Opens the database at `path` for `schema`. The folder must be on a local disk. `ReadOnly` refuses a
-    /// missing file and any schema version but this one. It runs no DDL, refuses writes, and reads a declared table
-    /// missing from the file as empty; the file changes only when SQLite rolls back a hot journal a crashed writer
-    /// left, and an empty `-wal` and a `-shm` may appear beside a WAL database. `Write` creates the file (and its folder), migrates an older schema, and refuses a newer one.
-    pub fn open(path: &Path, schema: &SchemaDeclaration, mode: OpenMode) -> Result<Db, DbError> {
+    pub fn open(
+        path: &Path,
+        schema: &SchemaDeclaration,
+        mode: OpenMode,
+        options: &DbOptions,
+    ) -> Result<Db, DbError> {
         if mode == OpenMode::ReadOnly && !path.is_file() {
             return Err(DbError::Missing(path.to_path_buf()));
         }
@@ -22,15 +25,7 @@ impl Db {
             }
         }
         let _open_lock = if mode == OpenMode::Write { Some(open_lock(path)?) } else { None };
-        let text = path.to_str().ok_or_else(|| DbError::Backend(format!("not UTF-8: {}", path.display())))?;
-        let backend = BackendConfiguration::Sqlite { path: text.to_string(), busy_timeout_secs: BUSY_TIMEOUT_SECS };
-        let config = EstateConfiguration::new(RowKey::nil(), backend);
-        let storage = match mode {
-            OpenMode::Write => SqliteStorage::new(config).map_err(|e| DbError::Backend(e.to_string()))?,
-            OpenMode::ReadOnly => SqliteStorage::admit(config)
-                .map_err(|e| DbError::Backend(e.to_string()))?
-                .ok_or_else(|| DbError::Missing(path.to_path_buf()))?,
-        };
+        let storage = open_storage(path, mode, options)?;
         let mut db = Db { path: path.to_path_buf(), storage, schema: schema.clone(), missing: Vec::new() };
         let found = db.schema_version()?;
         if found > schema.version {
@@ -41,6 +36,24 @@ impl Db {
             OpenMode::ReadOnly => open_read_only(&mut db, found)?,
         }
         Ok(db)
+    }
+}
+
+fn open_storage(path: &Path, mode: OpenMode, options: &DbOptions) -> Result<SqliteStorage, DbError> {
+    if options.encryption == DbEncryption::Off {
+        refuse_keyed_for_off(path)?;
+    }
+    let text = path.to_str().ok_or_else(|| DbError::Backend(format!("not UTF-8: {}", path.display())))?;
+    let backend = BackendConfiguration::Sqlite { path: text.to_string(), busy_timeout_secs: BUSY_TIMEOUT_SECS };
+    let mut config = EstateConfiguration::new(RowKey::nil(), backend);
+    if let Some(backup) = key_backup_for(options, || std::env::var_os("HOME"))? {
+        config = config.with_install_key_backup(backup);
+    }
+    match mode {
+        OpenMode::Write => SqliteStorage::new(config).map_err(|e| DbError::Backend(e.to_string())),
+        OpenMode::ReadOnly => SqliteStorage::admit(config)
+            .map_err(|e| DbError::Backend(e.to_string()))?
+            .ok_or_else(|| DbError::Missing(path.to_path_buf())),
     }
 }
 
