@@ -41,11 +41,11 @@ The Make targets run Cargo offline, without Jin. `make test` defaults to `GROUP=
 `GROUP=integration` for integration tests or `GROUP=all` for all test targets. `make check` runs Cargo check
 across the workspace and all targets; `make clippy` runs Clippy with warnings treated as errors.
 
-`make clean` runs Cargo clean; it does not run `make tingclean`. The targets are independent. In a non-base checkout, `tingclean` removes
-that checkout's own `.ccting` directory and reports the bytes reclaimed. It leaves a base checkout's index
-alone and does nothing when the index is absent or is a symlink. When `ccting` is available it uses
-`ccting uninit -f` on the checkout; otherwise it removes the recognized index files directly and fails if
-`.ccting` remains. `CCTING` can select the command used for `ccting`.
+`make clean` runs Cargo clean; it does not run `make tingclean`. The targets are independent. `tingclean`
+removes nothing and does not call `ccting uninit`: removal is withheld until uninit is proven safe. In a
+non-base checkout with its own `.ccting` directory, it reports the count and total bytes of regular,
+non-symlink `ccting*.db`, `ccting*.db-shm`, `ccting*.db-wal` and `writer.pid` files. It reports that a
+base checkout's index stays, or that there is no owned index when `.ccting` is absent or is a symlink.
 
 To select a crate, use `make test-one DIR=crates/<crate> GROUP=unit`, with `GROUP=integration` or
 `GROUP=all` as alternatives. `DIR=.` and `DIR=crates` select the workspace. A specific existing integration
