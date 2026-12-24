@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DbError {
     Missing(PathBuf),

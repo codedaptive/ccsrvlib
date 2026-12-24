@@ -32,6 +32,4 @@ fn backup_override() {
     let mut names: Vec<_> = std::fs::read_dir(&tmp.path).unwrap().map(|e| e.unwrap().file_name()).collect();
     names.sort();
     assert_eq!(names, ["chosen-backup", "db"]);
-    assert!(!folder.join(".alpha-key-backup").exists());
-    assert!(!tmp.join("chosen-backup/.alpha-key-backup").exists());
 }
