@@ -34,18 +34,29 @@ agent ──MCP──> tool's server (built from ccsrvlib crates)
 
 ## 3. Crates
 
-| Crate | Comes from | Holds |
+A tool depends on six crates. Five of them are facades: each re-exports small part crates and holds no code of its
+own (ADR 0001). A tool names the facade; the parts are how the facade is built.
+
+| Crate | Parts it re-exports | Holds |
 |---|---|---|
-| `db` | new, on PersistenceKit | Opening a tool's database in one order (busy timeout, checked WAL, then `BEGIN IMMEDIATE`), with open, version check and migration in one immediate transaction (a newer schema refused); every write transaction immediate; every database error propagated; an existing-database-only, read-only snapshot open; a refusal for databases on network or host-shared folders. Usable on its own, with no server crate. These need the PersistenceKit changes of section 3.1. |
-| `daemon` | Ting's `server-host/daemon`, `supervise` and the generic lock-ownership and replacement logic of `control` | Starting, supervising and stopping a tool's server process; idle exit; replacement and upgrade that drain first (today's `stop_server` can cut off requests on Windows; the new one waits until no request is in flight) |
-| `service` | new: Ting has no service install code (its server is started on demand by the relay) | Installing a tool's server as a user service and removing it, when a tool needs one |
-| `lock` | Ting's `host-lock`, without its store use | One server per tool per user per machine |
-| `ipc` | Ting's `server-host/local_ipc`, and the daemon hello and proxy version checks | Local socket transport between a tool's CLI or relay and its server, with a version handshake that refuses a mismatch with the exact upgrade to make |
-| `mcp` | Ting's `server-host/http` and the generic part of `server-core/protocol` (tool registry, sessions) | The HTTP MCP layer: tool registration, sessions, and later MCP 2.0 tasks and notifications |
-| `relay` | Ting's `server-host/proxy` (the persistent stdio relay, including `reach_server`, which starts a missing server and waits for it) and `cli-botlink` (the one-shot command) | The stdio relay for harnesses that cannot use HTTP MCP or MCP 2.0, and the one-shot client |
+| `ccsrv-db` | none (its own code) | Opening a tool's database in one order (busy timeout, checked WAL, then `BEGIN IMMEDIATE`), with open, version check and migration in one immediate transaction (a newer schema refused); every write transaction immediate; every database error propagated; an existing-database-only, read-only snapshot open; a refusal for databases on network or host-shared folders. Usable on its own, with no server crate. These need the PersistenceKit changes of section 3.1. |
+| `ccsrv-daemon` | `ccsrv-host`, `ccsrv-hello` (server side), `ccsrv-identity`, `ccsrv-install`, `ccsrv-server-lock`, `ccsrv-state`, `ccsrv-stop`, `ccsrv-supervise` | Starting, supervising and stopping a tool's server process; the one-server lock per tool per user per machine (`ccsrv-server-lock`); the state dir; the install-change watch; idle exit; replacement and upgrade that drain first |
+| `ccsrv-lock` | `ccsrv-lockfile`, `ccsrv-owner-only` (Windows) | Pid lock files with atomic stale-lock takeover, and owner-only security for the files, folders and pipes a server creates |
+| `ccsrv-ipc` | `ccsrv-local`, `ccsrv-pipes`, `ccsrv-ready` | Local socket (Unix) or named pipe (Windows) transport between a tool's CLI or relay and its server |
+| `ccsrv-mcp` | `ccsrv-http`, `ccsrv-http-server`, `ccsrv-sessions` | The HTTP MCP layer on 127.0.0.1: the recorded port, sessions, and later MCP 2.0 tasks and notifications |
+| `ccsrv-relay` | `ccsrv-link`, `ccsrv-parent`, `ccsrv-reach` | The stdio relay for harnesses that cannot use HTTP MCP or MCP 2.0, including `reach_server`, which starts a missing server and waits for it |
+
+`ccsrv-process` (process liveness and start time) serves the lock parts; `ccsrv-testkit` is for tests only. The
+version handshake (`ccsrv-hello`) is used through `ccsrv-daemon` on the server side and `ccsrv-relay` on the client
+side. Registering a tool's server as a platform service is not here: it is ccutillib's (section 4.1).
+
+Not yet in `ccsrvlib`, inventoried for review and not lifted (ADR 0001): from Ting's `server-core/protocol`, the
+generic tool registry, tool call and result types, error replies and protocol version (Ting's index gate, CLI
+commands, building notes, fresh sync and savings stay Ting's); from Ting's `cli-botlink`, the one-shot call over
+socket or HTTP (Ting's arguments and verbs stay Ting's).
 
 Every source file is under 150 lines with one function, as in every Code Chi tool. A tool that only needs a database
-(Jin) depends on `db` alone.
+(Jin) depends on `ccsrv-db` alone.
 
 ### 3.1 PersistenceKit changes `db` needs
 
@@ -66,16 +77,43 @@ gets the same fixes when it moves to the fixed version.
 
 ## 4. Behaviour every tool gets
 
-- **One per machine.** `lock` makes sure a tool's server runs once per user per machine.
-- **Install.** A tool's `install` uses `service` to register its server; its `uninstall` removes it. The database is
-  kept unless `--purge` is given.
+- **One per machine.** `ccsrv-daemon`'s server lock makes sure a tool's server runs once per user per machine, so a
+  registered service and an on-demand start never both serve.
+- **Install.** A tool's `install` hands ccutillib the plain values of section 4.1; ccutillib wires the clients and
+  registers the service. `uninstall` runs in the order of section 4.1. The database is kept unless `--purge` is given.
 - **Upgrades drain.** A new binary is put in place by rename; the running server finishes its in-flight requests and
   restarts.
 - **Starting on demand.** A tool's CLI or relay that finds its server not running (idle exit, or never started) starts
   it and waits for it, as Ting's `reach_server` does today. Only if that start fails does it report `<tool> server could
   not start: <cause>. Start it: <command>.` and do nothing else.
-- **Version mismatch.** `ipc`'s handshake refuses an incompatible peer: `<tool> <a> cannot talk to <other> <b>. Upgrade
-  <which> with <command>.`
+- **Version mismatch.** The handshake (`ccsrv-hello`) refuses an incompatible peer: `<tool> <a> cannot talk to
+  <other> <b>. Upgrade <which> with <command>.`
+
+### 4.1 The contract with ccutillib (agreed with ccutillib, 2026-12-23)
+
+`ccsrvlib` owns the server: building, starting, running and stopping it. ccutillib (its SPEC §3.2, §3.5) owns client
+entries and registering and unregistering the platform service. ccutillib links no `ccsrvlib` crate and never reads
+or changes a tool's state dir; the tool passes it these plain values:
+
+| Value | Meaning |
+|---|---|
+| Name | `ToolId.name`, lowercase; used verbatim as the client entry key |
+| Binary | The absolute, canonical path of the tool's binary |
+| Stdio command | `<binary> <relay arguments>`; the tool names the arguments (Ting: `serve --mcp`) |
+| HTTP address | `http://127.0.0.1:<port>/mcp`; the tool gets `<port>` from `pick_free_port` |
+| Service command | `<binary> <server arguments>`, with `<PREFIX>_DAEMON_INTERNAL=1`, `<PREFIX>_LOGIN_SERVICE=1` and `<PREFIX>_STATE_DIR=<state dir>` |
+| Service name | `com.codedaptive.<name>` (launchd), `<name>.service` (systemd user). No Windows service yet |
+
+- **State dir:** `<PREFIX>_STATE_DIR`, else `$XDG_STATE_HOME/<name>` when that is absolute, else
+  `~/.local/state/<name>`.
+- **Version:** the server sends first one JSON line, `{"<name>": "<version>", "pid": n, "socketPath": "...",
+  "protocol": 1}`. A client pipes only to the exact same version; an older server is replaced; any other is refused.
+  ccutillib checks no version.
+- **Port:** `<state>/http-port` is recorded once and never rewritten; a restart binds the same port. When another
+  program holds it, the server logs that HTTP is off and keeps serving on its socket; it never picks another port
+  itself, because every client entry names the recorded one.
+- **Uninstall order:** ccutillib removes the client entries, then unregisters the service; then the tool stops its
+  server; only `--purge`, done by the tool, deletes the state dir.
 
 ## 5. Ting moves onto it
 
@@ -84,19 +122,19 @@ Ting's server crates today mix generic hosting with Ting's logic: `server-host` 
 `pinned_open`, and depends on Ting's builder, store, watcher and index; `server-core` and `host-lock` depend on Ting's
 store.
 
-1. **Lift the generic parts.** `daemon`, `supervise`, `local_ipc`, `http`, `proxy`, the service install code,
-   `cli-botlink` and the generic part of `server-core/protocol` (tool registry, sessions, protocol version) move into
+1. **Lift the generic parts.** `daemon`, `supervise`, `local_ipc`, `http`, `proxy`, `cli-botlink` and the generic part of `server-core/protocol` (tool registry, sessions, protocol version) move into
    `ccsrvlib`'s crates, with every Ting dependency removed from them. Ting's index gate, savings and tool dispatch in
    `server-core/protocol`, the tool dispatch in `server-host/protocol` and the daemon's pinned-engine logic stay in
    Ting. The hosting and relay crates take the tool's identity and release version as explicit parameters (Ting's
    `server_info.rs` and `reach_bot_server.rs` read `CARGO_PKG_VERSION`, which would become `ccsrvlib`'s version after
    the move). Ting's `store` crate stays as it is, on PersistenceKit directly; `db` is for tools that start new.
-   `lock` takes only `host-lock`'s one-server lock (with its process-start-time check);
-   its per-index writer locks stay in Ting.
+   `ccsrv-server-lock` takes only `host-lock`'s one-server lock (with its process-start-time check);
+   its per-index writer locks stay in Ting. Ting's service install code (`cli-host/src/install/service`) goes to
+   ccutillib, not here.
 2. **Ting's server is rebuilt** on those crates. Ting's own folders (`builder`, `control`, `engine`, `maintenance`,
    `housekeeping`, `hook`, `pinned_open`) stay in Ting as Ting's logic, run inside Ting's server as today. Ting's
    behaviour, commands, MCP tools and index stay exactly as they are.
-3. **Done** when every `ccting` command and MCP tool behaves as before, on macOS, Linux and Windows, with no Ting code
+3. **Done** when every `ccting` command and MCP tool behaves as before, on macOS (Apple Silicon, arm64), Linux and Windows, with no Ting code
    in `ccsrvlib` and no server code in Ting's logic crates.
 
 ## 6. Testing: the hard boundary
@@ -106,3 +144,17 @@ store.
   Generic database promises (concurrency, migration, timeouts) are tested here; a tool tests its own use of its
   tables.
 - Tests follow the Code Chi test rule: a test declares the files it compiles, and Jin decides what runs.
+
+## 7. Test commands
+
+Tests run through Make; Jin is off (ADR 0002).
+
+- `make test GROUP=unit|integration|all` runs the workspace's tests of that group: `unit` the library tests,
+  `integration` the `tests/` targets, `all` both. The group comes from `GROUP` (default `unit`).
+- `make test-one DIR=<dir>` runs one target. `DIR` is `.` or `crates` (the workspace), `crates/<c>` (one crate), or
+  `crates/<c>/tests/<f>.rs` (one test file). Its group comes from `CLASS` when that is `unit`, `integration` or
+  `all`, else `CODETEAM_TEST_GROUP`, else `GROUP`, else `unit`.
+- A run that passes no test fails (exit 1). The one exception: `make test-one DIR=<zone>/rust` for the zone in
+  `CODETEAM_ZONE`, when that folder does not exist, reports that the zone has no tests and exits 0.
+- A `DIR` that does not exist, names no crate, is inside a crate other than a `crates/<c>/tests/<f>.rs` file, or is
+  none of the forms above exits 2, as does an unknown group.
