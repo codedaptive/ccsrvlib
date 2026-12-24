@@ -5,6 +5,8 @@ mod keep_link;
 mod link_send;
 mod link_state;
 pub mod parse_daemon_retry;
+#[cfg(test)]
+mod parse_daemon_retry_tests;
 mod proxy_link;
 mod proxy_link_attach;
 mod proxy_link_close;

@@ -22,3 +22,5 @@ pub use persistence_kit;
 pub use values::{int_of, text_of};
 #[cfg(test)]
 mod db_tests;
+#[cfg(test)]
+mod values_tests;

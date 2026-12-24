@@ -10,13 +10,11 @@ const MAX_HEAD_BYTES: usize = 64 * 1024;
 /// Header fields one message may carry, a second bound on the head beside its bytes.
 const MAX_HEADER_FIELDS: usize = 100;
 
-/// The start line, header fields (name, value with surrounding blanks trimmed) and body of the next message
-/// on `reader`, or None when it ends cleanly before the first byte (a keep-alive client closing). The body is
-/// read by `Content-Length` only, empty without one; any `Transfer-Encoding` is refused before a body is read,
-/// as is a `Content-Length` over `MAX_HTTP_BODY_BYTES`. Lines end in CRLF or a bare LF.
+type HttpMessage = (String, Vec<(String, String)>, Vec<u8>);
+
 pub(super) fn read_http_message(
     reader: &mut impl BufRead,
-) -> Result<Option<(String, Vec<(String, String)>, Vec<u8>)>, HttpReadError> {
+) -> Result<Option<HttpMessage>, HttpReadError> {
     let mut budget = MAX_HEAD_BYTES;
     let Some(start) = read_head_line(reader, &mut budget)? else {
         return Ok(None);
