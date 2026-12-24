@@ -47,7 +47,7 @@ test:
 clippy:
 	$(CARGO) clippy --offline --workspace --all-targets -- -D warnings
 
-clean: tingclean
+clean:
 	$(CARGO) clean
 
 tingclean:
