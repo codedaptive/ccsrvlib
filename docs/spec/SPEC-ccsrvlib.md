@@ -58,6 +58,24 @@ socket or HTTP (Ting's arguments and verbs stay Ting's).
 Every source file is under 150 lines with one function, as in every Code Chi tool. A tool that only needs a database
 (Jin) depends on `ccsrv-db` alone.
 
+### Database encryption and install-key backup
+
+`Db::open(path, schema, mode, &options)` requires `DbOptions::new(product)`. Construct the product with
+`ProductName::new`: it must contain at least one character, all lowercase ASCII letters, digits or hyphens;
+invalid names return `DbError::KeyBackup`.
+
+The default encryption option is `DbEncryption::FileDecides`. Unless overridden with
+`DbOptions::with_install_key_backup`, its install-key backup is product-named: on non-Windows systems,
+`<HOME>/.<product>-key-backup`; on Windows, registry subkey `Software\Codedaptive\<product>\InstallKeyBackup`.
+On non-Windows systems an unset, empty or non-absolute `HOME` returns `DbError::KeyBackup`. The public
+`product_key_backup` function derives the same location from a product and supplied home value.
+
+`DbOptions::with_encryption(DbEncryption::Off)` selects plaintext operation and ignores the backup override. It
+does not consult `HOME` or select an install-key backup. Before opening, it returns `DbError::EncryptionOff` if
+anything occupies `db.key` in the database's parent folder, including a dangling link, or if the database file is
+not plaintext SQLite. An absent or empty file is permitted. A concurrent creation of `db.key` after this check can
+still cause PersistenceKit to load a key; eliminating that race requires an off mode in PersistenceKit.
+
 ### 3.1 PersistenceKit changes `db` needs
 
 PersistenceKit cannot give `db`'s guarantees today: `SqliteStorage::new` always creates the database; it discards the

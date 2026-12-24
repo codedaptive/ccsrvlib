@@ -44,7 +44,7 @@ Name each crate you use the same way. You need Rust 2021 edition or later.
   2. it checks that write-ahead logging is on;
   3. it opens, checks the schema version and migrates in one immediate transaction, and refuses a newer schema.
 
-  Every write is an immediate transaction, every database error reaches the caller, and there is a read-only snapshot open that never creates a database.
+  Every write is an immediate transaction, every database error reaches the caller, and there is a read-only snapshot open that never creates a database. `Db::open` takes `DbOptions` with a validated product name: install-key backups default to a product-specific location and can be overridden per database. Explicit encryption-off opens plaintext and refuses an occupied `db.key` or a non-plaintext file; see the [database encryption and backup contract](docs/spec/SPEC-ccsrvlib.md#database-encryption-and-install-key-backup) for details and the concurrent-key caveat.
 
 Tools never read each other's databases. A tool that needs another tool's knowledge asks through that tool's command or MCP server, so each tool keeps working when another is missing.
 
