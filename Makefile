@@ -1,6 +1,8 @@
 CARGO ?= cargo
 GROUP ?= unit
-.PHONY: check test-one test clippy clean
+CCTING ?= ccting
+TING_DIR = $(CURDIR)/.ccting
+.PHONY: check test-one test clippy clean tingclean
 
 TEST_GROUP = $(or $(filter unit integration all,$(CLASS)),$(strip $(CODETEAM_TEST_GROUP)),$(strip $(GROUP)),unit)
 
@@ -45,5 +47,15 @@ test:
 clippy:
 	$(CARGO) clippy --offline --workspace --all-targets -- -D warnings
 
-clean:
+clean: tingclean
 	$(CARGO) clean
+
+tingclean:
+	@if [ -d "$(CURDIR)/.git" ]; then echo "tingclean: $(CURDIR) is a base checkout; its shared index stays"; exit 0; fi; \
+	if [ ! -d "$(TING_DIR)" ] || [ -L "$(TING_DIR)" ]; then echo "tingclean: no Ting index owned by $(CURDIR); nothing removed"; exit 0; fi; \
+	bytes=$$(find "$(TING_DIR)" -type f -exec cat {} + | wc -c | tr -d ' '); \
+	if command -v $(CCTING) >/dev/null 2>&1; then $(CCTING) uninit -f "$(CURDIR)" >/dev/null || exit 1; \
+	else for f in "$(TING_DIR)"/ccting*.db "$(TING_DIR)"/ccting*.db-shm "$(TING_DIR)"/ccting*.db-wal "$(TING_DIR)"/writer.pid "$(TING_DIR)"/.gitignore; do \
+	  if [ -f "$$f" ] && [ ! -L "$$f" ]; then rm -f "$$f"; fi; done; rmdir "$(TING_DIR)" 2>/dev/null; fi; \
+	[ ! -e "$(TING_DIR)" ] || { echo "tingclean: $(TING_DIR) is still there"; exit 1; }; \
+	echo "tingclean: removed $(TING_DIR), $$bytes bytes reclaimed"
