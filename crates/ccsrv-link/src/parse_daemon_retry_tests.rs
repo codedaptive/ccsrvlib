@@ -1,9 +1,11 @@
 use crate::{parse_daemon_retry, DaemonRetry};
 use std::time::Duration;
 
+type Case = (Option<&'static str>, Option<&'static str>, Option<(u64, u64)>);
+
 #[test]
 fn parse_daemon_retry_cases() {
-    let cases: [(Option<&str>, Option<&str>, Option<(u64, u64)>); 14] = [
+    let cases: [Case; 14] = [
         (None, None, Some((5000, 300000))),
         (Some("0"), None, None),
         (Some("0"), Some("1000"), None),
