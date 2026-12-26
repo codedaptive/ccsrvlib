@@ -3,7 +3,7 @@ use ccsrv_local::{LocalListener, LocalStream};
 use ccsrv_ready::{listener_ready, lock_ignoring_poison, ACCEPT_RETRY};
 use std::io::ErrorKind;
 use std::sync::atomic::Ordering;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 pub fn accept_connections<H: ConnectionHandler>(listener: LocalListener, shared: Accepting<H>) {
     if listener.set_nonblocking(true).is_err() {
@@ -51,7 +51,7 @@ fn connection_closer(closing: LocalStream, drain: Drain) -> impl Fn(CloseReason)
         CloseReason::Idle => close_gently(&closing, None),
         CloseReason::Limit => {}
         CloseReason::Cut => {
-            let deadline = drain.cancel_grace().map(|grace| Instant::now() + grace);
+            let deadline = Some(Instant::now() + drain.cancel_grace().unwrap_or(Duration::ZERO));
             match closing.try_clone() {
                 Ok(stream) => {
                     std::thread::spawn(move || close_gently(&stream, deadline));
