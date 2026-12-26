@@ -1,11 +1,12 @@
 mod support;
 
+use ccsrv_daemon::{ServerLock, ServerPaths};
 use ccsrv_mcp::find_header;
-use ccsrv_reference_server::tool_for_name;
+use ccsrv_reference_server::{tool_for_name, VERSION};
 use ccsrv_testkit::TempDir;
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
-use support::{bin, call, http_post, reach, read_port, reply, send, tool_text, Environment, TIMEOUT};
+use support::{bin, call, http_post, probe_bin, reach, read_port, reply, send, tool_text, Environment, TIMEOUT};
 
 #[test]
 fn an_in_flight_call_survives_a_drain_first_replacement_and_the_next_call_reaches_the_new_binary() {
@@ -19,7 +20,7 @@ fn an_in_flight_call_survives_a_drain_first_replacement_and_the_next_call_reache
     let exe = tmp.join("bin/srv");
     std::fs::copy(bin(), &exe).unwrap();
     let tool = tool_for_name("refswap").unwrap();
-    let (mut stream, old_server) = reach(tool, &exe, &env);
+    let (mut stream, old_server) = reach(tool, &exe, VERSION, &env);
     let old = old_server.pid();
     let hello = call(&mut stream, 1, "tools/call", json!({"name":"hello"}));
     assert_eq!(tool_text(&hello)["pid"], old);
@@ -39,16 +40,21 @@ fn an_in_flight_call_survives_a_drain_first_replacement_and_the_next_call_reache
         std::thread::sleep(Duration::from_millis(10));
     }
     let new_exe = tmp.join("bin/srv.new");
-    std::fs::copy(bin(), &new_exe).unwrap();
+    std::fs::copy(probe_bin(), &new_exe).unwrap();
     std::fs::rename(&new_exe, &exe).unwrap();
     let answer = reply(&mut stream);
     assert_eq!(answer["id"], 2);
     assert_eq!(tool_text(&answer), json!({"pid":old,"draining":true}));
     old_server.wait();
-    let (mut stream, new_server) = reach(tool, &exe, &env);
+    let (mut stream, new_server) = reach(tool, &exe, "1.1.0", &env);
     let new = new_server.pid();
-    let hello = call(&mut stream, 5, "tools/call", json!({"name":"hello"}));
+    let init = call(&mut stream, 5, "initialize", json!({}));
+    assert_eq!(init["result"]["serverInfo"]["version"], "1.1.0");
+    let hello = call(&mut stream, 6, "tools/call", json!({"name":"hello"}));
     assert_eq!(tool_text(&hello)["pid"], new);
     assert_ne!(new, old);
+    let paths = ServerPaths::for_state_dir(&tool, &env.state).unwrap();
+    let lock = ServerLock::decode(&std::fs::read_to_string(&paths.pid_file).unwrap()).unwrap();
+    assert_eq!(lock.pid, new);
     new_server.stop();
 }
