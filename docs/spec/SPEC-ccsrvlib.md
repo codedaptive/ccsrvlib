@@ -54,12 +54,12 @@ own (ADR 0001). A tool names the facade; the parts are how the facade is built.
 
 | Crate | Parts it re-exports | Holds |
 |---|---|---|
-| `ccsrv-db` | none (its own code) | Opening a tool's database in one order (busy timeout, checked WAL, then `BEGIN IMMEDIATE`), with open, version check and migration in one immediate transaction (a newer schema refused); every write transaction immediate; every database error propagated; an existing-database-only, read-only snapshot open; a refusal for databases on network or host-shared folders. Usable on its own, with no server crate. These need the PersistenceKit changes of section 3.1. |
-| `ccsrv-daemon` | `ccsrv-host`, `ccsrv-hello` (server side), `ccsrv-identity`, `ccsrv-install`, `ccsrv-server-lock`, `ccsrv-state`, `ccsrv-stop`, `ccsrv-supervise` | Starting, supervising and stopping a tool's server process; the one-server lock per tool per user per machine (`ccsrv-server-lock`); the state dir; the install-change watch; idle exit; replacement and upgrade that drain first |
+| `ccsrv-db` | none (its own code) | Opening a tool's database in one order (busy timeout, checked WAL, then `BEGIN IMMEDIATE`), with open, version check and migration in one immediate transaction (a newer schema refused); every write transaction immediate; every database error propagated; an existing-database-only, read-only snapshot open; a refusal for databases on network or host-shared folders. Usable on its own, with no server crate. It re-exports `persistence_kit`, so a tool names kit types (for example `InstallKeyBackup`) through `ccsrv_db`. These need the PersistenceKit changes of section 3.1. |
+| `ccsrv-daemon` | `ccsrv-host`, `ccsrv-hello` (server side), `ccsrv-identity`, `ccsrv-install`, `ccsrv-server-lock`, `ccsrv-state`, `ccsrv-stop`, `ccsrv-supervise` | Starting, supervising and stopping a tool's server process; the one-server lock per tool per user per machine (`ccsrv-server-lock`); the state dir; the install-change watch; idle exit; replacement and upgrade that drain first; answering `server/stop` (`ccsrv-stop`'s `answer_stop_request`, section 4) |
 | `ccsrv-lock` | `ccsrv-lockfile`, `ccsrv-owner-only` (Windows) | Pid lock files with atomic stale-lock takeover, and owner-only security for the files, folders and pipes a server creates |
 | `ccsrv-ipc` | `ccsrv-local`, `ccsrv-pipes`, `ccsrv-ready` | Local socket (Unix) or named pipe (Windows) transport between a tool's CLI or relay and its server |
 | `ccsrv-mcp` | `ccsrv-http`, `ccsrv-http-server`, `ccsrv-sessions` | The HTTP MCP layer on 127.0.0.1: the recorded port, sessions, and later MCP 2.0 tasks and notifications |
-| `ccsrv-relay` | `ccsrv-link`, `ccsrv-parent`, `ccsrv-reach` | The stdio relay for harnesses that cannot use HTTP MCP or MCP 2.0, including `reach_server`, which starts a missing server and waits for it |
+| `ccsrv-relay` | `ccsrv-link`, `ccsrv-parent`, `ccsrv-reach` | The stdio relay for harnesses that cannot use HTTP MCP or MCP 2.0, including `reach_server`, which starts a missing server and waits for it, and `stop_server`, which stops a running one (section 4) |
 
 `ccsrv-process` (process liveness and start time) serves the lock parts; `ccsrv-testkit` is for tests only. The
 version handshake (`ccsrv-hello`) is used through `ccsrv-daemon` on the server side and `ccsrv-relay` on the client
@@ -141,6 +141,14 @@ gets the same fixes when it moves to the fixed version.
   not start: <cause>. Start it: <command>.` and do nothing else.
 - **Version mismatch.** The handshake (`ccsrv-hello`) refuses an incompatible peer: `<tool> <a> cannot talk to
   <other> <b>. Upgrade <which> with <command>.`
+- **Stopping a server, older releases included.** `server/stop` is one JSON-RPC method whose request and reply are
+  defined once in `ccsrv-hello`. On the server, the tool passes each line to `answer_stop_request`, which answers
+  `server/stop` and sets the stop flag the tool reads; the socket host never reads a tool's messages. On the client,
+  `stop_server` connects with its own hello, sends `server/stop` and is done only when the server lock is released
+  and the old process is gone, by one deadline the caller passes. A server that does not answer is reported, never
+  signalled: `cannot stop the <tool> server: version <v> (pid <n>) does not answer server/stop; stop it with that
+  release's own stop command.` Release 1.2.0 is the first with `server/stop`, so it is the oldest release a later
+  one can replace this way.
 
 ### Drain handle
 
