@@ -38,7 +38,7 @@ Name each crate you use the same way. You need Rust 2021 edition or later.
 - **One per machine.** A tool's server runs once per user per machine. A second start finds the first one instead of racing it.
 - **Starting on demand.** A tool's command or relay that finds no server running starts one and waits for it. Only if the start fails does it report the cause and the exact command to start it.
 - **Upgrades drain.** The new binary is put in place by rename. The running server finishes its in-flight requests and then restarts.
-- **Version handshake.** An incompatible client and server refuse each other, and the refusal names the one to upgrade and the command that upgrades it.
+- **Version handshake.** An incompatible client and server refuse each other, and the refusal names the one to upgrade and the command that upgrades it. Tools can use the daemon and relay stop helpers to replace an older server that supports `server/stop`; release 1.2.0 is the replacement floor. For older releases, use that release's own stop command.
 - **A database opened one way.** `ccsrv-db` opens through the moot SDK's PersistenceKit, always in the same order:
   1. it sets a busy timeout;
   2. it checks that write-ahead logging is on;
