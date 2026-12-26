@@ -3,7 +3,8 @@ use std::sync::Arc;
 
 use ccsrv_ready::lock_ignoring_poison;
 
-use crate::drain_state::{Conn, DrainState};
+use crate::conn::Conn;
+use crate::drain_state::DrainState;
 use crate::{CloseReason, Drain};
 
 thread_local! {

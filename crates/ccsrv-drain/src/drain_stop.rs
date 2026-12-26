@@ -5,7 +5,9 @@ use std::time::Duration;
 
 use ccsrv_ready::lock_ignoring_poison;
 
-use crate::drain_state::{Closer, DrainState, Ledger};
+use crate::conn::Closer;
+use crate::drain_state::DrainState;
+use crate::ledger::Ledger;
 use crate::{CloseReason, Drain, DrainEnd};
 
 impl Drain {
