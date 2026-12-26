@@ -1,5 +1,11 @@
 //! The local endpoint and stream types for this platform.
 
+mod wait_for_peer_read;
+#[cfg(test)]
+mod wait_for_peer_read_tests;
+
+pub use wait_for_peer_read::wait_for_peer_read;
+
 #[cfg(windows)]
 pub use ccsrv_pipes::{local_endpoint, LocalListener, LocalStream};
 
