@@ -9,7 +9,32 @@ use ccsrv_identity::ToolId;
 use ccsrv_state::ServerPaths;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
-use support::EchoHandler;
+use support::{parse_test_hello, TestPeers};
+
+struct EchoHandler;
+
+impl ccsrv_host::ConnectionHandler for EchoHandler {
+    type Peers = TestPeers;
+
+    fn parse_hello(&self, line: &str) -> Option<TestPeers> {
+        parse_test_hello(line)
+    }
+
+    fn serve(
+        &self,
+        _peers: Option<&TestPeers>,
+        _heard: bool,
+        mut input: Box<dyn std::io::BufRead + Send>,
+        mut output: ccsrv_local::LocalStream,
+    ) -> std::io::Result<()> {
+        let mut line = String::new();
+        while input.read_line(&mut line)? > 0 {
+            output.write_all(line.as_bytes())?;
+            line.clear();
+        }
+        Ok(())
+    }
+}
 
 const TOOL: ToolId = ToolId {
     name: "ccting",

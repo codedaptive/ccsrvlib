@@ -105,7 +105,7 @@ fn in_flight_socket_request_finishes_during_stop() {
     let (_tmp, paths, daemon, drain, started, release) = server("drain-stop");
     let mut client = client(&daemon);
     begin(&mut client, &started, "slow");
-    let stopping = thread::spawn({ let drain = drain.clone(); move || drain.stop(Duration::from_secs(10)) });
+    let stopping = thread::spawn({ let drain = drain.clone(); move || drain.stop(Duration::from_secs(10), Duration::from_secs(10)) });
     wait_for_drain(&drain);
     writeln!(client.get_mut(), "another").unwrap();
     assert_eq!(line(&mut client), "refused");
@@ -123,7 +123,7 @@ fn in_flight_socket_request_finishes_before_replacement() {
     let (_tmp, paths, daemon, drain, started, release) = server("drain-replace");
     let mut old = client(&daemon);
     begin(&mut old, &started, "slow");
-    let stopping = thread::spawn({ let drain = drain.clone(); move || drain.stop(Duration::from_secs(10)) });
+    let stopping = thread::spawn({ let drain = drain.clone(); move || drain.stop(Duration::from_secs(10), Duration::from_secs(10)) });
     wait_for_drain(&drain);
     writeln!(old.get_mut(), "another").unwrap();
     assert_eq!(line(&mut old), "refused");
@@ -148,7 +148,7 @@ fn socket_request_receives_tool_cancellation_at_limit() {
     let (_tmp, _paths, daemon, drain, started, _release) = server("drain-cancel");
     let mut client = client(&daemon);
     begin(&mut client, &started, "cancel");
-    let stopping = thread::spawn(move || drain.stop(Duration::from_millis(200)));
+    let stopping = thread::spawn(move || drain.stop(Duration::from_millis(200), Duration::from_secs(10)));
     assert_eq!(line(&mut client), "cancelled");
     assert_eq!(stopping.join().unwrap(), DrainEnd::Cancelled);
     daemon.stop();
@@ -159,7 +159,7 @@ fn socket_request_ignoring_cancel_is_cut() {
     let (_tmp, paths, daemon, drain, started, release) = server("drain-cut");
     let mut client = client(&daemon);
     begin(&mut client, &started, "stubborn");
-    assert_eq!(drain.stop(Duration::from_millis(200)), DrainEnd::Cut);
+    assert_eq!(drain.stop(Duration::from_millis(200), Duration::from_millis(200)), DrainEnd::Cut);
     daemon.stop();
     assert!(!paths.pid_file.exists());
     assert_eq!(line(&mut client), "");
@@ -172,7 +172,7 @@ fn idle_socket_closes_while_another_request_is_in_flight() {
     let mut idle = client(&daemon);
     let mut busy = client(&daemon);
     begin(&mut busy, &started, "slow");
-    let stopping = thread::spawn({ let drain = drain.clone(); move || drain.stop(Duration::from_secs(10)) });
+    let stopping = thread::spawn({ let drain = drain.clone(); move || drain.stop(Duration::from_secs(10), Duration::from_secs(10)) });
     assert_eq!(line(&mut idle), "");
     release.send(()).unwrap();
     assert_eq!(line(&mut busy), "done");
@@ -192,7 +192,7 @@ fn install_change_loop_drains_the_in_flight_socket_request() {
             thread::sleep(Duration::from_millis(5));
         }
         assert_eq!(daemon.install_change().as_deref(), Some("new build"));
-        let end = drain.stop(Duration::from_secs(10));
+        let end = drain.stop(Duration::from_secs(10), Duration::from_secs(10));
         daemon.stop();
         end
     }});

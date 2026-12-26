@@ -97,7 +97,7 @@ fn in_flight_post_finishes_before_listener_replacement() {
     let mut request = client(first.port);
     post(&mut request, true);
     started.recv_timeout(WAIT).unwrap();
-    let stopping = thread::spawn({ let drain = drain.clone(); move || drain.stop(Duration::from_secs(10)) });
+    let stopping = thread::spawn({ let drain = drain.clone(); move || drain.stop(Duration::from_secs(10), Duration::from_secs(10)) });
     wait_for_drain(&drain);
     release.send(()).unwrap();
     let (status, _, body) = response(&mut request);
@@ -125,7 +125,7 @@ fn slow_post_receives_retry_after_at_the_limit() {
     let mut request = client(server.port);
     post(&mut request, true);
     started.recv_timeout(WAIT).unwrap();
-    let stopping = thread::spawn(move || drain.stop(Duration::from_millis(200)));
+    let stopping = thread::spawn(move || drain.stop(Duration::from_millis(200), Duration::from_millis(200)));
     let (status, headers, _) = response(&mut request);
     assert_eq!(status, 503);
     assert!(headers.contains(&("retry-after".into(), "1".into())));
@@ -137,7 +137,7 @@ fn slow_post_receives_retry_after_at_the_limit() {
 #[test]
 fn post_during_drain_is_refused_with_retry_after() {
     let drain = Drain::new();
-    assert_eq!(drain.stop(Duration::ZERO), DrainEnd::Drained);
+    assert_eq!(drain.stop(Duration::ZERO, Duration::ZERO), DrainEnd::Drained);
     let (app, _, _release) = new_app();
     let shared = HttpShared { tool: TOOL, app: Arc::new(app), sessions: Default::default(), server_pid: std::process::id(), drain };
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
@@ -160,7 +160,7 @@ fn idle_http_keep_alive_closes_at_drain_start() {
     let mut request = client(server.port);
     post(&mut request, false);
     assert_eq!(response(&mut request).0, 200);
-    assert_eq!(drain.stop(Duration::from_secs(10)), DrainEnd::Drained);
+    assert_eq!(drain.stop(Duration::from_secs(10), Duration::from_secs(10)), DrainEnd::Drained);
     assert_eq!(request.read(&mut [0]).unwrap(), 0);
     server.stop();
 }
