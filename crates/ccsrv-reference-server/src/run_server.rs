@@ -20,13 +20,9 @@ pub fn run_server(tool: &ToolId) -> Result<(), String> {
     let paths = server_paths(tool)?;
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?;
     let started_at = u64::try_from(now.as_millis()).map_err(|e| e.to_string())?;
-    let bound = match bind(tool, &paths, started_at) {
-        Ok(bound) => bound,
-        Err(DaemonStartError::LockHeld { .. }) => {
-            eprintln!("{} another server holds {}; exiting.", tool.log_prefix(), paths.pid_file.display());
-            return Ok(());
-        }
-        Err(error) => return Err(error.to_string()),
+    let Some(bound) = bind(tool, &paths, started_at)? else {
+        eprintln!("{} another server holds {}; exiting.", tool.log_prefix(), paths.pid_file.display());
+        return Ok(());
     };
     let pid = std::process::id();
     let (database, starts) = match open_tool_db(tool, &paths.state_dir, pid) {
@@ -68,14 +64,20 @@ pub fn run_server(tool: &ToolId) -> Result<(), String> {
     Ok(())
 }
 
-fn bind(tool: &ToolId, paths: &ServerPaths, started_at: u64) -> Result<BoundServer, DaemonStartError> {
-    match HostDaemon::<SocketHandler>::bind(tool, paths, VERSION, started_at) {
+fn bind(tool: &ToolId, paths: &ServerPaths, started_at: u64) -> Result<Option<BoundServer>, String> {
+    let attempt = || HostDaemon::<SocketHandler>::bind(tool, paths, VERSION, started_at);
+    let outcome = match attempt() {
         Err(DaemonStartError::LockHeld { contents: Some(text), .. })
             if clear_stale_server_lock(&paths.pid_file, &text, false) =>
         {
-            HostDaemon::<SocketHandler>::bind(tool, paths, VERSION, started_at)
+            attempt()
         }
         other => other,
+    };
+    match outcome {
+        Ok(bound) => Ok(Some(bound)),
+        Err(DaemonStartError::LockHeld { .. }) => Ok(None),
+        Err(error) => Err(error.to_string()),
     }
 }
 
