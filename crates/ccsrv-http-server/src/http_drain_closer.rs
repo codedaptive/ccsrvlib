@@ -1,6 +1,5 @@
 use super::{write_http_response, CloseReason, HttpResponse};
 use ccsrv_identity::ToolId;
-use ccsrv_ready::lock_ignoring_poison;
 use std::net::{Shutdown, TcpStream};
 use std::sync::{Arc, Mutex};
 
@@ -12,16 +11,20 @@ pub(crate) struct Reply {
 
 pub(crate) fn http_drain_closer(
     reply: Arc<Mutex<Reply>>,
+    shutter: TcpStream,
     tool: ToolId,
     server_pid: u32,
 ) -> impl Fn(CloseReason) {
     move |reason| {
-        let mut reply = lock_ignoring_poison(&reply);
-        if reason == CloseReason::Limit && reply.in_flight && !reply.answered {
-            let _ = write_http_response(&mut reply.writer, &drain_response(tool, server_pid));
-            reply.answered = true;
+        if reason == CloseReason::Limit {
+            if let Some(mut state) = reply.try_lock().ok().filter(|s| s.in_flight && !s.answered) {
+                if state.writer.set_nonblocking(true).is_ok() {
+                    let _ = write_http_response(&mut state.writer, &drain_response(tool, server_pid));
+                }
+                state.answered = true;
+            }
         }
-        let _ = reply.writer.shutdown(Shutdown::Both);
+        let _ = shutter.shutdown(Shutdown::Both);
     }
 }
 

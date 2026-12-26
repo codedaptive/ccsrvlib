@@ -1,7 +1,6 @@
-use super::http_drain_closer::{close_header, drain_response, http_drain_closer, Reply};
-use super::{answer_http_request, read_http_request, write_http_response};
-use super::{HttpApp, HttpReadError, HttpResponse, HttpShared};
-use ccsrv_http::find_header;
+use super::answer_drained_request::answer_drained_request;
+use super::http_drain_closer::{close_header, http_drain_closer, Reply};
+use super::{read_http_request, write_http_response, HttpApp, HttpReadError, HttpResponse, HttpShared};
 use ccsrv_ready::lock_ignoring_poison;
 use std::io::{self, BufReader, Read};
 use std::net::{Shutdown, TcpStream};
@@ -26,8 +25,8 @@ pub fn serve_http_connection<A: HttpApp>(stream: TcpStream, shared: &HttpShared<
         in_flight: false,
         answered: false,
     }));
+    let closer = http_drain_closer(reply.clone(), stream.try_clone()?, shared.tool, shared.server_pid);
     let mut reader = BufReader::new(stream);
-    let closer = http_drain_closer(reply.clone(), shared.tool, shared.server_pid);
     shared.drain.serve_connection(closer, || loop {
         let request = match read_http_request(&mut reader) {
             Ok(Some(request)) => request,
@@ -39,36 +38,7 @@ pub fn serve_http_connection<A: HttpApp>(stream: TcpStream, shared: &HttpShared<
             }
         };
         shared.app.touch();
-        let guard = {
-            let mut state = lock_ignoring_poison(&reply);
-            let Some(guard) = shared.drain.enter() else {
-                return write_http_response(
-                    &mut state.writer,
-                    &drain_response(shared.tool, shared.server_pid),
-                );
-            };
-            state.in_flight = true;
-            state.answered = false;
-            guard
-        };
-        let mut response = answer_http_request(&request, shared);
-        let close = find_header(&request.headers, "Connection")
-            .is_some_and(|value| value.split(',').any(|token| token.trim().eq_ignore_ascii_case("close")));
-        if close {
-            response.headers.push(close_header());
-        }
-        {
-            let mut state = lock_ignoring_poison(&reply);
-            state.in_flight = false;
-            if state.answered {
-                return Ok(());
-            }
-            let result = write_http_response(&mut state.writer, &response);
-            state.answered = true;
-            result?;
-        }
-        drop(guard);
-        if close || shared.drain.is_draining() {
+        if answer_drained_request(&request, shared, &reply)? {
             return Ok(());
         }
     })
