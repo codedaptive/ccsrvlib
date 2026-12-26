@@ -230,7 +230,9 @@ store.
 Before Ting moves, `ccsrv-reference-server` (a program, `publish = false`, depended on by no tool) shows the
 composition Ting will use: one binary that runs any named example tool with `<tool> serve`, `relay` and `stop`,
 built only from the facades `ccsrv-daemon`, `ccsrv-mcp`, `ccsrv-relay` and `ccsrv-ipc` and from `ccsrv-db`, and
-stopping in the order of ADR 0003.
+stopping in the order of ADR 0003. The crate also builds `ccsrv-reference-server-probe`, which runs the same
+code with version `1.1.0` for replacement tests; the main binary uses its package version. The supplied version
+is used for the handshake and MCP initialize response.
 
 ## 6. Testing: the hard boundary
 
@@ -241,8 +243,9 @@ stopping in the order of ADR 0003.
 - Tests follow the Code Chi test rule: a test declares the files it compiles, and Jin decides what runs.
 - `ccsrv-reference-server`'s integration tests are the end-to-end tests of the composition, on isolated temporary
   state: a client initializes over HTTP and over the relay; a call in flight across a drain-first replacement is
-  answered and the next call reaches the new process; two tools share no state dir, lock, port, key backup or
-  database.
+  answered and the next call reaches the new process and probe version; a relay replaces an older release; and two
+  tools share no state dir, lock, port, key backup or database. The Unix draining-refusal test also covers the
+  socket's `-32000` call-again error and the absence of a reply to a notification.
 
 ## 7. Test commands
 
