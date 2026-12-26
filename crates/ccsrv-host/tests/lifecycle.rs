@@ -110,7 +110,7 @@ fn a_failed_bind_releases_the_lock_and_a_fallback_is_published() {
     assert_eq!(hello.pid, record.pid);
     assert_eq!(lines.next().unwrap().unwrap(), "ping");
     std::fs::remove_file(fallback).unwrap();
-    server.stop();
+    server.stop(std::time::Duration::from_secs(3));
     assert!(!paths.pid_file.exists());
 }
 

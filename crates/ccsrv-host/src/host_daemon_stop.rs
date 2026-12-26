@@ -1,10 +1,8 @@
-//! Stopping a `HostDaemon`, in three steps so the tool can stop its own parts between them.
-
-use super::{remove_own_server_lock, ConnectionHandler, HostDaemon};
-use ccsrv_ready::lock_ignoring_poison;
+use super::{close_gently, remove_own_server_lock, ConnectionHandler, HostDaemon};
 use ccsrv_local::LocalStream;
-use std::net::Shutdown;
+use ccsrv_ready::lock_ignoring_poison;
 use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
 
 impl<H: ConnectionHandler> HostDaemon<H> {
     /// Sets the stop flag. Returns false when the server was already stopping (the caller then does nothing
@@ -15,15 +13,14 @@ impl<H: ConnectionHandler> HostDaemon<H> {
         !self.stopping.swap(true, Ordering::SeqCst)
     }
 
-    /// Shuts every served connection down and wakes the accept loop with a connection of its own, so it sees
-    /// the stop flag at once.
-    pub fn close_clients(&self) {
+    pub fn close_clients(&self, close_wait: Duration) {
         let clients: Vec<LocalStream> = {
             let mut map = lock_ignoring_poison(&self.clients);
             map.drain().map(|(_, c)| c.stream).collect()
         };
+        let deadline = Instant::now() + close_wait;
         for stream in clients {
-            let _ = stream.shutdown(Shutdown::Both);
+            close_gently(&stream, Some(deadline));
         }
         let _ = LocalStream::connect(&self.socket_path);
     }
@@ -40,10 +37,9 @@ impl<H: ConnectionHandler> HostDaemon<H> {
         let _ = std::fs::remove_file(&self.socket_path);
     }
 
-    /// All three steps, for a server with no parts of its own to stop.
-    pub fn stop(&self) {
+    pub fn stop(&self, close_wait: Duration) {
         if self.begin_stop() {
-            self.close_clients();
+            self.close_clients(close_wait);
             self.finish_stop();
         }
     }
