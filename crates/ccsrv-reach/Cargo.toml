@@ -8,6 +8,7 @@ publish.workspace = true
 ccsrv-hello.workspace = true
 ccsrv-identity.workspace = true
 ccsrv-local.workspace = true
+ccsrv-process.workspace = true
 ccsrv-server-lock.workspace = true
 ccsrv-state.workspace = true
 
