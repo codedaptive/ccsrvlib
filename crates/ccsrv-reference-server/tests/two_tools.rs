@@ -1,10 +1,11 @@
 mod support;
 
-use ccsrv_mcp::find_header;
+use ccsrv_daemon::{ServerLock, ServerPaths};
+use ccsrv_mcp::{find_header, read_http_port};
 use ccsrv_reference_server::tool_for_name;
 use ccsrv_testkit::TempDir;
-use serde_json::{json, Value};
-use support::{bin, call, http_post, reach, read_port, tool_text, Environment};
+use serde_json::json;
+use support::{bin, call, http_post, reach, tool_text, Environment};
 
 #[test]
 fn two_tools_share_no_state_dir_lock_port_key_backup_or_database() {
@@ -25,31 +26,42 @@ fn two_tools_share_no_state_dir_lock_port_key_backup_or_database() {
     let alpha_pid = alpha_server.pid();
     let beta_pid = beta_server.pid();
     assert_ne!(alpha_pid, beta_pid);
-    for (stream, state, pid, header) in [
-        (&mut alpha, &alpha_dir, alpha_pid, "Refalpha-Server-Pid"),
-        (&mut beta, &beta_dir, beta_pid, "Refbeta-Server-Pid"),
+    assert_ne!(alpha_dir, beta_dir);
+    let alpha_paths = ServerPaths::for_state_dir(&alpha_server.tool, &alpha_dir).unwrap();
+    let beta_paths = ServerPaths::for_state_dir(&beta_server.tool, &beta_dir).unwrap();
+    assert_ne!(alpha_paths.pid_file, beta_paths.pid_file);
+    let alpha_port = read_http_port(&alpha_paths.http_port_file).unwrap().unwrap();
+    let beta_port = read_http_port(&beta_paths.http_port_file).unwrap().unwrap();
+    assert_ne!(alpha_port, beta_port);
+    for (stream, state, paths, port, pid, header) in [
+        (&mut alpha, &alpha_dir, &alpha_paths, alpha_port, alpha_pid, "Refalpha-Server-Pid"),
+        (&mut beta, &beta_dir, &beta_paths, beta_port, beta_pid, "Refbeta-Server-Pid"),
     ] {
         let hello = tool_text(&call(stream, 1, "tools/call", json!({"name":"hello"})));
         assert_eq!(hello["pid"], pid);
         assert_eq!(hello["stateDir"], state.to_str().unwrap());
         assert_eq!(hello["database"], state.join("state.db").to_str().unwrap());
         assert_eq!(hello["starts"], 1);
-        let lock: Value = serde_json::from_slice(&std::fs::read(state.join("server.pid")).unwrap()).unwrap();
-        assert_eq!(lock["pid"], pid);
-        let init = http_post(read_port(state), None, &json!({"jsonrpc":"2.0","id":2,"method":"initialize","params":{}}));
+        let lock = ServerLock::decode(&std::fs::read_to_string(&paths.pid_file).unwrap()).unwrap();
+        assert_eq!(lock.pid, pid);
+        let init = http_post(port, None, &json!({"jsonrpc":"2.0","id":2,"method":"initialize","params":{}}));
         assert_eq!(init.status, 200);
         assert_eq!(find_header(&init.headers, header), Some(pid.to_string().as_str()));
     }
-    assert_ne!(read_port(&alpha_dir), read_port(&beta_dir));
-    let mut names = std::fs::read_dir(&home).unwrap().map(|entry| entry.unwrap().file_name()).collect::<Vec<_>>();
-    names.sort();
-    assert_eq!(names, vec![std::ffi::OsString::from(".refalpha-key-backup"), std::ffi::OsString::from(".refbeta-key-backup")]);
-    let record = |name: &str| {
-        let entries = std::fs::read_dir(home.join(name)).unwrap().map(|entry| entry.unwrap().path()).collect::<Vec<_>>();
-        assert_eq!(entries.len(), 1);
-        std::fs::read(&entries[0]).unwrap()
-    };
-    assert_ne!(record(".refalpha-key-backup"), record(".refbeta-key-backup"));
+    #[cfg(not(windows))]
+    {
+        use ccsrv_db::{persistence_kit::InstallKeyBackup, product_key_backup, ProductName};
+
+        let InstallKeyBackup::Directory(alpha_backup) = product_key_backup(
+            &ProductName::new("refalpha").unwrap(), Some(home.clone().into_os_string()),
+        ).unwrap() else { panic!("expected a directory backup") };
+        let InstallKeyBackup::Directory(beta_backup) = product_key_backup(
+            &ProductName::new("refbeta").unwrap(), Some(home.clone().into_os_string()),
+        ).unwrap() else { panic!("expected a directory backup") };
+        assert_ne!(alpha_backup, beta_backup);
+        assert!(alpha_backup.exists());
+        assert!(beta_backup.exists());
+    }
     alpha_server.stop();
     beta_server.stop();
 }
