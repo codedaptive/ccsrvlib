@@ -1,4 +1,4 @@
-use super::{stop_server, tool_state_dir, ClientHello, Session, VERSION};
+use super::{stop_server, tool_state_dir, ClientHello, Session};
 use ccsrv_daemon::{is_older_release, Drain, ServerPaths, ToolId};
 use ccsrv_relay::{
     current_parent_pid, parse_daemon_retry, parse_host_ppid, ppid_poll, reach_server, run_proxy, spawn_detached_server,
@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicUsize;
 use std::sync::Arc;
 
-pub fn run_relay(tool: &ToolId) -> Result<(), String> {
+pub fn run_relay(tool: &ToolId, version: &'static str) -> Result<(), String> {
     let tool = *tool;
     let env = |suffix: &str| std::env::var(tool.env(suffix)).ok();
     let state_dir = tool_state_dir(&tool)?;
@@ -23,6 +23,7 @@ pub fn run_relay(tool: &ToolId) -> Result<(), String> {
     let local = Session {
         tool,
         pid,
+        version,
         state_dir: state_dir.clone(),
         database: PathBuf::new(),
         starts: 0,
@@ -34,17 +35,17 @@ pub fn run_relay(tool: &ToolId) -> Result<(), String> {
     let hello = ClientHello { pid, host_pid: host }.to_line(&tool);
     let connect = move || {
         let start = |paths: &ServerPaths| spawn_detached_server(&tool, paths, &[tool.name, "serve"]);
-        let replace = |older: bool| !older || replace_older(&tool, &state_dir);
-        reach_server(&tool, &state_dir, VERSION, &hello, &replace, &start).map_err(|e| e.to_string())
+        let replace = |older: bool| !older || replace_older(&tool, &state_dir, version);
+        reach_server(&tool, &state_dir, version, &hello, &replace, &start).map_err(|e| e.to_string())
     };
     run_proxy(link, connect, retry, std::io::stdin().lock()).map_err(|e| e.to_string())
 }
 
-fn replace_older(tool: &ToolId, state_dir: &Path) -> bool {
+fn replace_older(tool: &ToolId, state_dir: &Path, version: &str) -> bool {
     let Some(paths) = ServerPaths::for_state_dir(tool, state_dir) else {
         return true;
     };
-    match stop_server(tool, &paths, &|hello| is_older_release(&hello.version, VERSION)) {
+    match stop_server(tool, &paths, &|hello| is_older_release(&hello.version, version)) {
         Ok(_) => true,
         Err(why) => {
             eprintln!("{} relay: cannot replace the older server: {why}", tool.label);

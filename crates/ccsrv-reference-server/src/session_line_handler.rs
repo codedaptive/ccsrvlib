@@ -1,4 +1,4 @@
-use super::{Session, VERSION};
+use super::Session;
 use ccsrv_mcp::LineHandler;
 use serde_json::{json, Value};
 use std::sync::atomic::Ordering;
@@ -27,7 +27,7 @@ fn answer(session: &Session, method: &str, params: &Value) -> Result<Value, Valu
         "initialize" => Ok(json!({
             "protocolVersion": "2025-06-18",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": session.tool.name, "version": VERSION},
+            "serverInfo": {"name": session.tool.name, "version": session.version},
         })),
         "ping" => Ok(json!({})),
         "tools/list" => Ok(json!({"tools": [

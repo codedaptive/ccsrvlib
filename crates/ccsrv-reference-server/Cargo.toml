@@ -8,6 +8,10 @@ publish = false
 name = "ccsrv-reference-server"
 path = "src/main.rs"
 
+[[bin]]
+name = "ccsrv-reference-server-probe"
+path = "src/probe_main.rs"
+
 [dependencies]
 ccsrv-daemon = { path = "../ccsrv-daemon" }
 ccsrv-db = { path = "../ccsrv-db" }

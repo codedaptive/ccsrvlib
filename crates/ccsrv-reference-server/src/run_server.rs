@@ -1,4 +1,4 @@
-use super::{open_tool_db, tool_state_dir, Session, SocketHandler, VERSION};
+use super::{open_tool_db, tool_state_dir, Session, SocketHandler};
 use ccsrv_daemon::{
     arm_stop_signal, clear_stale_server_lock, client_sweep_interval, ensure_state_dir, BoundServer, install_changed_line, install_changed_reason,
     install_check_interval, wait_for_stop_signal, DaemonStartError, Drain, HostDaemon, InstallStamp, ServerPaths,
@@ -14,13 +14,13 @@ const DRAIN_LIMIT: Duration = Duration::from_secs(30);
 const CANCEL_GRACE: Duration = Duration::from_secs(5);
 const CLOSE_WAIT: Duration = Duration::from_secs(2);
 
-pub fn run_server(tool: &ToolId) -> Result<(), String> {
+pub fn run_server(tool: &ToolId, version: &'static str) -> Result<(), String> {
     arm_stop_signal();
     let install = running_install()?;
     let paths = server_paths(tool)?;
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?;
     let started_at = u64::try_from(now.as_millis()).map_err(|e| e.to_string())?;
-    let Some(bound) = bind(tool, &paths, started_at)? else {
+    let Some(bound) = bind(tool, &paths, version, started_at)? else {
         eprintln!("{} another server holds {}; exiting.", tool.log_prefix(), paths.pid_file.display());
         return Ok(());
     };
@@ -36,6 +36,7 @@ pub fn run_server(tool: &ToolId) -> Result<(), String> {
     let session = Session {
         tool: *tool,
         pid,
+        version,
         state_dir: paths.state_dir.clone(),
         database,
         starts,
@@ -52,7 +53,7 @@ pub fn run_server(tool: &ToolId) -> Result<(), String> {
     );
     let stop = Arc::new(AtomicBool::new(false));
     let daemon = bound.serve(Arc::new(SocketHandler { session, stop: stop.clone() }), drain.clone());
-    watch(tool, &daemon, install);
+    watch(tool, &daemon, install, version);
     eprintln!("{} serving {} (pid {pid})", tool.log_prefix(), paths.state_dir.display());
     wait_for_stop(tool, &daemon, &stop);
     let end = drain.stop(DRAIN_LIMIT, CANCEL_GRACE);
@@ -64,12 +65,17 @@ pub fn run_server(tool: &ToolId) -> Result<(), String> {
     Ok(())
 }
 
-fn bind(tool: &ToolId, paths: &ServerPaths, started_at: u64) -> Result<Option<BoundServer>, String> {
-    let outcome = match HostDaemon::<SocketHandler>::bind(tool, paths, VERSION, started_at) {
+fn bind(
+    tool: &ToolId,
+    paths: &ServerPaths,
+    version: &'static str,
+    started_at: u64,
+) -> Result<Option<BoundServer>, String> {
+    let outcome = match HostDaemon::<SocketHandler>::bind(tool, paths, version, started_at) {
         Err(DaemonStartError::LockHeld { contents: Some(text), .. })
             if clear_stale_server_lock(&paths.pid_file, &text, false) =>
         {
-            HostDaemon::<SocketHandler>::bind(tool, paths, VERSION, started_at)
+            HostDaemon::<SocketHandler>::bind(tool, paths, version, started_at)
         }
         other => other,
     };
@@ -94,10 +100,15 @@ fn server_paths(tool: &ToolId) -> Result<ServerPaths, String> {
         .ok_or_else(|| format!("the state directory {} cannot be read", state_dir.display()))
 }
 
-fn watch(tool: &ToolId, daemon: &HostDaemon<SocketHandler>, (exe, stamp): (PathBuf, InstallStamp)) {
+fn watch(
+    tool: &ToolId,
+    daemon: &HostDaemon<SocketHandler>,
+    (exe, stamp): (PathBuf, InstallStamp),
+    version: &'static str,
+) {
     let env = |suffix: &str| std::env::var(tool.env(suffix)).ok();
     if let Some(every) = install_check_interval(env("DAEMON_INSTALL_CHECK_MS").as_deref()) {
-        daemon.check_install_every(every, move || install_changed_reason(&exe, &stamp, VERSION));
+        daemon.check_install_every(every, move || install_changed_reason(&exe, &stamp, version));
     }
     if let Some(every) = client_sweep_interval(env("DAEMON_CLIENT_SWEEP_MS").as_deref()) {
         daemon.sweep_dead_clients_every(every);
