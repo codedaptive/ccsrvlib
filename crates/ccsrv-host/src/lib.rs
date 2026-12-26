@@ -20,6 +20,7 @@ pub use accept_connections::accept_connections;
 pub use accepting::Accepting;
 pub use bind_first_usable_socket::bind_first_usable_socket;
 pub use bound_server::BoundServer;
+pub use ccsrv_drain::{CloseReason, Drain, DrainEnd, DrainGuard};
 pub use client_entry::ClientEntry;
 pub use connection_handler::{ClientPids, ConnectionHandler};
 pub use daemon_start_error::DaemonStartError;
