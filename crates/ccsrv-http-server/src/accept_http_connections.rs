@@ -1,5 +1,3 @@
-//! The machine server's HTTP accept loop.
-
 use super::{serve_http_connection, HttpApp, HttpShared};
 use ccsrv_ready::{listener_ready, lock_ignoring_poison, ACCEPT_RETRY};
 use std::collections::HashMap;
@@ -8,13 +6,6 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-/// Polls `listener` for connections until `stopping` is set, as the socket's accept loop does: the bounded
-/// poll rechecks `stopping` on every wake, so a stop needs no wake connection to end it. Returns if the
-/// listener cannot be made nonblocking. Each accepted stream is restored to blocking I/O, kept in
-/// `connections` (a clone, so a stop can shut it) and served on its own thread (`serve_http_connection`),
-/// which removes it when the connection ends. Other accept errors pause `ACCEPT_RETRY` before the next poll;
-/// a WouldBlock goes straight to the next bounded poll, with no pause. A stream that cannot be made blocking or
-/// cloned is dropped.
 pub fn accept_http_connections<A: HttpApp>(
     listener: TcpListener,
     shared: Arc<HttpShared<A>>,
@@ -25,13 +16,16 @@ pub fn accept_http_connections<A: HttpApp>(
         return;
     }
     let mut next = 0u64;
-    while !stopping.load(Ordering::SeqCst) {
+    while !stopping.load(Ordering::SeqCst) && !shared.drain.is_draining() {
         if !listener_ready(&listener, &stopping) {
             continue;
         }
         let Some(stream) = accept_stream(&listener, &stopping) else {
             continue;
         };
+        if shared.drain.is_draining() {
+            break;
+        }
         let Ok(handle) = stream.try_clone() else {
             continue;
         };

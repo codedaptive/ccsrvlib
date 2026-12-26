@@ -6,6 +6,7 @@ mod bind_first_usable_socket;
 mod bound_server;
 mod bound_server_serve;
 mod client_entry;
+mod close_gently;
 mod connection_handler;
 mod daemon_start_error;
 mod daemon_start_error_display;
@@ -20,6 +21,7 @@ pub use accept_connections::accept_connections;
 pub use accepting::Accepting;
 pub use bind_first_usable_socket::bind_first_usable_socket;
 pub use bound_server::BoundServer;
+pub use ccsrv_drain::{CloseReason, Drain, DrainEnd, DrainGuard};
 pub use client_entry::ClientEntry;
 pub use connection_handler::{ClientPids, ConnectionHandler};
 pub use daemon_start_error::DaemonStartError;
@@ -34,3 +36,4 @@ use ccsrv_server_lock::{
     acquire_server_lock, refresh_server_lock, remove_own_server_lock, LockAcquire, ServerLock,
 };
 use ccsrv_state::ServerPaths;
+use close_gently::close_gently;
