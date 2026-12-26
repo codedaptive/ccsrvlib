@@ -1,6 +1,5 @@
-//! Starting the machine server's HTTP listener.
-
-use super::{accept_http_connections, read_http_port, record_http_port, HttpApp, HttpListener, HttpSessions, HttpShared};
+use super::{accept_http_connections, read_http_port, record_http_port};
+use super::{Drain, HttpApp, HttpListener, HttpSessions, HttpShared};
 use ccsrv_identity::ToolId;
 use std::collections::HashMap;
 use std::io::{self, Write};
@@ -9,19 +8,12 @@ use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
-/// Listens for MCP over HTTP on 127.0.0.1 at the port recorded in `port_file`, never on another port, since
-/// every client's URL names the recorded one, and never on all interfaces (spec item 20). When none is
-/// recorded it binds a free port first and records the port it holds (`record_http_port`), so no port is
-/// recorded before this listener holds it; when another writer's record wins, it listens on that one
-/// instead. Its accept loop (`accept_http_connections`) serves `app`
-/// of a session whose `initialize` names none, and ends when `stopping` is set. When the port cannot be read,
-/// recorded or bound (another program holds it), writes one line to `log` saying so and that the socket keeps
-/// serving, and returns None: HTTP is never a reason for the server not to start.
 pub fn start_http_listener<A: HttpApp>(
     tool: &ToolId,
     port_file: &Path,
     app: Arc<A>,
     stopping: Arc<AtomicBool>,
+    drain: Drain,
     log: &mut dyn Write,
 ) -> Option<HttpListener> {
     let (listener, port) = match listen_on_recorded_port(port_file) {
@@ -35,6 +27,7 @@ pub fn start_http_listener<A: HttpApp>(
     let (accepted, loop_stopping, tool) = (connections.clone(), stopping.clone(), *tool);
     Some(HttpListener {
         port,
+        drain: drain.clone(),
         connections,
         thread: Some(std::thread::spawn(move || {
             accept_http_connections(
@@ -44,6 +37,7 @@ pub fn start_http_listener<A: HttpApp>(
                     app,
                     sessions: HttpSessions::default(),
                     server_pid: std::process::id(),
+                    drain,
                 }),
                 accepted,
                 loop_stopping,

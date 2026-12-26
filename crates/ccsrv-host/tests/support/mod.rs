@@ -33,30 +33,3 @@ pub(crate) fn parse_test_hello(line: &str) -> Option<TestPeers> {
             .and_then(|p| u32::try_from(p).ok()),
     })
 }
-
-/// A handler for the tests: reads test hellos and answers each input line with itself.
-pub(crate) struct EchoHandler;
-
-impl ccsrv_host::ConnectionHandler for EchoHandler {
-    type Peers = TestPeers;
-
-    fn parse_hello(&self, line: &str) -> Option<TestPeers> {
-        parse_test_hello(line)
-    }
-
-    fn serve(
-        &self,
-        _peers: Option<&TestPeers>,
-        _heard: bool,
-        mut input: Box<dyn std::io::BufRead + Send>,
-        mut output: ccsrv_local::LocalStream,
-    ) -> std::io::Result<()> {
-        use std::io::Write;
-        let mut line = String::new();
-        while input.read_line(&mut line)? > 0 {
-            output.write_all(line.as_bytes())?;
-            line.clear();
-        }
-        Ok(())
-    }
-}

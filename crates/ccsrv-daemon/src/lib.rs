@@ -4,6 +4,7 @@
 //! state dir, the install-change watch, stop signals and the supervision backstops (`supervise`).
 //! Infrastructure only: what a session does is the tool's.
 
+pub use ccsrv_drain::{CloseReason, Drain, DrainEnd, DrainGuard};
 pub use ccsrv_hello::{is_older_release, read_client_hello, ServerHello, MAX_HELLO_LINE_BYTES};
 pub use ccsrv_host::*;
 pub use ccsrv_identity::*;

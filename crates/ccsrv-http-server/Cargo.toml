@@ -5,6 +5,7 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+ccsrv-drain = { path = "../ccsrv-drain" }
 ccsrv-http.workspace = true
 ccsrv-identity.workspace = true
 ccsrv-ready.workspace = true
