@@ -1,0 +1,20 @@
+[package]
+name = "ccsrv-reference-server"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "ccsrv-reference-server"
+path = "src/main.rs"
+
+[dependencies]
+ccsrv-daemon = { path = "../ccsrv-daemon" }
+ccsrv-db = { path = "../ccsrv-db" }
+ccsrv-ipc = { path = "../ccsrv-ipc" }
+ccsrv-mcp = { path = "../ccsrv-mcp" }
+ccsrv-relay = { path = "../ccsrv-relay" }
+serde_json.workspace = true
+
+[dev-dependencies]
+ccsrv-testkit.workspace = true
