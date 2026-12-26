@@ -13,6 +13,9 @@ mod drain_guard;
 mod drain_guard_tests;
 mod drain_in_flight;
 mod drain_is_draining;
+mod drain_on_this_connection;
+#[cfg(test)]
+mod drain_on_this_connection_tests;
 mod drain_serve_connection;
 #[cfg(test)]
 mod drain_serve_connection_tests;
