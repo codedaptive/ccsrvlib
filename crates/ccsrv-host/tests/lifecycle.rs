@@ -50,9 +50,13 @@ fn a_session_receives_the_peers_and_only_the_lines_after_the_hello() {
         .unwrap();
     client.shutdown(std::net::Shutdown::Write).unwrap();
     let seen = std::cell::Cell::new(None);
-    serve_connection(stream, &EchoHandler, "server hello", &|peers| {
-        seen.set(peers.map(|p| p.pid))
-    })
+    serve_connection(
+        stream,
+        &EchoHandler,
+        "server hello",
+        &|peers| seen.set(peers.map(|p| p.pid)),
+        false,
+    )
     .unwrap();
     assert_eq!(seen.get(), Some(17));
     let lines = BufReader::new(client)

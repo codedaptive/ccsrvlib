@@ -39,7 +39,7 @@ pub fn accept_connections<H: ConnectionHandler>(listener: LocalListener, shared:
                 }
             };
             let _ = drain.serve_connection(connection_closer(closing, drain.clone()), || {
-                serve_connection(stream, &*handler, &hello, &known)
+                serve_connection(stream, &*handler, &hello, &known, drain.is_draining())
             });
             lock_ignoring_poison(&clients).remove(&id);
         });

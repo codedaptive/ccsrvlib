@@ -132,6 +132,33 @@ fn wait_for_drain(drain: &Drain) {
 }
 
 #[test]
+fn late_connection_refuses_one_request_then_closes() {
+    use ccsrv_ready::ListenerReadiness;
+
+    let tmp = TempDir::new("late-drain");
+    let path = &ServerPaths::for_state_dir(&TOOL, &tmp.path).unwrap().sockets[0];
+    let listener = ccsrv_local::LocalListener::bind(path).unwrap();
+    let mut client = LocalStream::connect(path).unwrap();
+    assert!(listener.readable_within(5000).unwrap());
+    let (server, _) = listener.accept().unwrap();
+    let drain = Drain::new();
+    drain.stop(Duration::ZERO, Duration::ZERO);
+    let (started_tx, _started_rx) = mpsc::channel();
+    let (_release_tx, release_rx) = mpsc::channel();
+    let handler = handler(drain.clone(), started_tx, release_rx);
+    let serving = thread::spawn(move || ccsrv_host::serve_connection(server, &handler, "server hello", &|_| {}, true));
+
+    client.set_read_timeout(Some(WAIT)).unwrap();
+    writeln!(client, "{{\"ccting_client\":1,\"pid\":{}}}", std::process::id()).unwrap();
+    writeln!(client, "ask").unwrap();
+    let mut client = BufReader::new(client);
+    assert_eq!(line(&mut client), "server hello");
+    assert_eq!(line(&mut client), "refused");
+    assert_eq!(client.read(&mut [0u8; 1]).unwrap(), 0);
+    assert!(serving.join().unwrap().is_ok());
+}
+
+#[test]
 fn final_reply_is_read_whole_after_drain_then_daemon_stop() {
     let (_tmp, _paths, daemon, drain, started, release) = server("drain-final-reply");
     let mut client = client(&daemon);
