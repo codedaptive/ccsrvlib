@@ -2,7 +2,6 @@ use std::sync::Arc;
 
 use ccsrv_ready::lock_ignoring_poison;
 
-use crate::drain_serve_connection::current_connection;
 use crate::{Drain, DrainGuard};
 
 impl Drain {
@@ -12,7 +11,7 @@ impl Drain {
             return None;
         }
         ledger.total += 1;
-        let connection = current_connection(&self.state);
+        let connection = self.attributed_connection();
         if let Some(conn) = connection.and_then(|id| ledger.connections.get_mut(&id)) {
             conn.in_flight += 1;
         }
