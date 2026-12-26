@@ -48,6 +48,15 @@ Name each crate you use the same way. You need Rust 2021 edition or later.
 
 Tools never read each other's databases. A tool that needs another tool's knowledge asks through that tool's command or MCP server, so each tool keeps working when another is missing.
 
+## Reference server
+
+The non-published `crates/ccsrv-reference-server` example combines the server, MCP, relay and database facades.
+Run its binary as `ccsrv-reference-server <tool> serve`, `ccsrv-reference-server <tool> relay`, or
+`ccsrv-reference-server <tool> stop`. Tool names start with a lowercase ASCII letter and contain only lowercase
+ASCII letters, digits and hyphens. The relay starts a missing server; the server offers HTTP and local IPC and drains
+in-flight requests on stop. See the [reference server specification](docs/spec/SPEC-ccsrvlib.md#reference-tool-server)
+for state and example tool details.
+
 ## Documentation
 
 - [docs/spec/SPEC-ccsrvlib.md](docs/spec/SPEC-ccsrvlib.md): the specification. It covers what each crate holds and what every tool gets.

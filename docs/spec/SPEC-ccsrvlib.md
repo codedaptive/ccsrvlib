@@ -63,6 +63,19 @@ socket or HTTP (Ting's arguments and verbs stay Ting's).
 Every source file is under 150 lines with one function, as in every Code Chi tool. A tool that only needs a database
 (Jin) depends on `ccsrv-db` alone.
 
+### Reference tool server
+
+`crates/ccsrv-reference-server` is a non-published example composing the daemon, IPC, MCP, relay and database
+facades. Its binary accepts `ccsrv-reference-server <tool> <serve|relay|stop>`. A tool name starts with a lowercase
+ASCII letter and otherwise contains lowercase ASCII letters, digits or hyphens. Its environment prefix is the name
+in uppercase with hyphens changed to underscores; `<PREFIX>_STATE_DIR` overrides the state directory.
+
+The server opens `<state>/state.db` and records each start, serves MCP over HTTP and local IPC, and uses a shared
+drain for both. Its relay starts a missing server and can replace an older release. On stop, the example waits up to
+30 seconds for requests, allows five seconds of cancellation grace, stops HTTP, then stops the daemon with a
+two-second socket close wait. The example's `hello` tool reports its process, state and database; `wait` answers
+when draining starts. Different tool names have separate state and product-named key backups.
+
 ### Database encryption and install-key backup
 
 `Db::open(path, schema, mode, &options)` requires `DbOptions::new(product)`. Construct the product with
