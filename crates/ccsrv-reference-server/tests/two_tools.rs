@@ -54,10 +54,10 @@ fn two_tools_share_no_state_dir_lock_port_key_backup_or_database() {
 
         let InstallKeyBackup::Directory(alpha_backup) = product_key_backup(
             &ProductName::new("refalpha").unwrap(), Some(home.clone().into_os_string()),
-        ).unwrap() else { panic!("expected a directory backup") };
+        ).unwrap();
         let InstallKeyBackup::Directory(beta_backup) = product_key_backup(
             &ProductName::new("refbeta").unwrap(), Some(home.clone().into_os_string()),
-        ).unwrap() else { panic!("expected a directory backup") };
+        ).unwrap();
         assert_ne!(alpha_backup, beta_backup);
         assert!(alpha_backup.exists());
         assert!(beta_backup.exists());
