@@ -6,3 +6,4 @@ publish.workspace = true
 
 [dependencies]
 ccsrv-ready.workspace = true
+getrandom = "0.4"
