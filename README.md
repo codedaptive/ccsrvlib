@@ -55,7 +55,8 @@ Run its binary as `ccsrv-reference-server <tool> serve`, `ccsrv-reference-server
 `ccsrv-reference-server <tool> stop`. Tool names start with a lowercase ASCII letter and contain only lowercase
 ASCII letters, digits and hyphens. The relay starts a missing server; the server offers HTTP and local IPC and drains
 in-flight requests on stop. See the [reference server specification](docs/spec/SPEC-ccsrvlib.md#reference-tool-server)
-for state and example tool details.
+for state and example tool details. The example does not yet support server-initiated messages or MCP tasks;
+these are [documented gaps](docs/spec/SPEC-ccsrvlib.md#21-what-decision-4-still-lacks), not scheduled features.
 
 ## Documentation
 
