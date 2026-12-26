@@ -30,3 +30,33 @@ fn worker_guard_keeps_its_bound_connection_busy() {
         assert_eq!(*seen.lock().unwrap(), closes, "{row}");
     }
 }
+
+#[test]
+fn bound_connection_wins_over_nested_current_connection() {
+    let drain = Drain::new();
+    let held: Arc<Mutex<Option<DrainGuard>>> = Arc::default();
+    let (seen_a, record_a) = recorder();
+    let (seen_b, record_b) = recorder();
+    let closer_held = Arc::clone(&held);
+    let closer_a = move |reason: CloseReason| {
+        record_a(reason);
+        if reason == CloseReason::Limit {
+            let _guard = closer_held.lock().unwrap().take();
+        }
+    };
+    let ended = std::thread::spawn(move || {
+        drain.serve_connection(closer_a, || {
+            let bound = drain.on_this_connection();
+            drain.serve_connection(record_b, || {
+                *held.lock().unwrap() = Some(bound.enter().unwrap());
+                drain.stop(Duration::ZERO, Duration::ZERO)
+            })
+        })
+    })
+    .join()
+    .unwrap();
+
+    assert_eq!(ended, DrainEnd::Cancelled);
+    assert_eq!(*seen_a.lock().unwrap(), [CloseReason::Limit, CloseReason::Idle]);
+    assert_eq!(*seen_b.lock().unwrap(), [CloseReason::Idle]);
+}
