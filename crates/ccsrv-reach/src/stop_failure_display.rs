@@ -1,4 +1,4 @@
-use super::stop_failure::{StopFailure, StopWhy};
+use super::{StopFailure, StopWhy};
 use std::fmt;
 
 impl fmt::Display for StopFailure {
@@ -9,6 +9,7 @@ impl fmt::Display for StopFailure {
                 f,
                 "version {version} (pid {pid}) does not answer server/stop; stop it with that release's own stop command."
             ),
+            StopWhy::NoReply { pid } => write!(f, "it (pid {pid}) did not answer server/stop by the deadline."),
             StopWhy::NotStopped { pid, pid_file } => write!(
                 f,
                 "it (pid {pid}) answered server/stop but had not stopped by the deadline; {} still names it or the process is still running.",

@@ -8,6 +8,7 @@ pub mod spawn_detached_server;
 pub mod stop_failure;
 mod stop_failure_display;
 pub mod stop_server;
+pub mod stop_why;
 pub use ccsrv_hello::{read_server_hello, ServerConnect};
 pub use connect_with_hello_line::connect_with_hello_line;
 pub use reach_failure::{ReachFailure, ReachWhy};
@@ -15,8 +16,9 @@ pub use reach_server::reach_server;
 pub use server_candidates::server_candidates;
 pub use server_hello_timeout::SERVER_HELLO_TIMEOUT;
 pub use spawn_detached_server::spawn_detached_server;
-pub use stop_failure::{StopFailure, StopWhy};
+pub use stop_failure::StopFailure;
 pub use stop_server::stop_server;
+pub use stop_why::StopWhy;
 
 #[cfg(test)]
 mod stop_failure_display_tests;

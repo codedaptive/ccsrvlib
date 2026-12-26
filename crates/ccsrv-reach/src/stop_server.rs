@@ -5,12 +5,18 @@ use ccsrv_local::LocalStream;
 use ccsrv_process::is_process_alive;
 use ccsrv_server_lock::ServerLock;
 use ccsrv_state::ServerPaths;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 const STOP_POLL: Duration = Duration::from_millis(20);
 const STOP_REQUEST_ID: u64 = 1;
+
+enum StopAnswer {
+    Accepted,
+    NotSupported,
+    Silent,
+}
 
 pub fn stop_server(
     tool: &ToolId,
@@ -31,12 +37,15 @@ pub fn stop_server(
         if !which(&hello) {
             return Ok(false);
         }
-        let reply = request_stop(stream, hello_line, deadline);
-        if !reply.is_ok_and(|line| is_stop_reply(&line, STOP_REQUEST_ID)) {
-            return Err(failure(StopWhy::NoStopMethod {
-                version: hello.version,
-                pid: hello.pid,
-            }));
+        match request_stop(stream, hello_line, deadline) {
+            StopAnswer::Accepted => {}
+            StopAnswer::NotSupported => {
+                return Err(failure(StopWhy::NoStopMethod {
+                    version: hello.version,
+                    pid: hello.pid,
+                }));
+            }
+            StopAnswer::Silent => return Err(failure(StopWhy::NoReply { pid: hello.pid })),
         }
         if !stopped_by(deadline, &paths.pid_file, hello.pid) {
             return Err(failure(StopWhy::NotStopped {
@@ -55,13 +64,19 @@ fn time_left(deadline: Instant) -> Duration {
         .max(Duration::from_millis(1))
 }
 
-fn request_stop(mut stream: LocalStream, hello_line: &str, deadline: Instant) -> std::io::Result<String> {
-    writeln!(stream, "{hello_line}")?;
-    writeln!(stream, "{}", stop_request_line(STOP_REQUEST_ID))?;
+fn request_stop(mut stream: LocalStream, hello_line: &str, deadline: Instant) -> StopAnswer {
+    let written = writeln!(stream, "{hello_line}")
+        .and_then(|()| writeln!(stream, "{}", stop_request_line(STOP_REQUEST_ID)));
+    if written.is_err() {
+        return StopAnswer::NotSupported;
+    }
     let _ = stream.set_read_timeout(Some(time_left(deadline)));
     let mut line = String::new();
-    BufReader::new(stream).read_line(&mut line)?;
-    Ok(line)
+    match BufReader::new(stream).read_line(&mut line) {
+        Ok(_) if is_stop_reply(&line, STOP_REQUEST_ID) => StopAnswer::Accepted,
+        Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => StopAnswer::Silent,
+        _ => StopAnswer::NotSupported,
+    }
 }
 
 fn stopped_by(deadline: Instant, pid_file: &Path, pid: u32) -> bool {

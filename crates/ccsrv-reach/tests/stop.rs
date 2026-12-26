@@ -15,6 +15,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
 use std::process::{Child, Command};
+use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
 
 const LINE: &str = r#"{"ccting_client":1,"pid":5}"#;
@@ -29,6 +30,7 @@ struct Row {
     case: &'static str,
     chosen: bool,
     reply: Option<&'static str>,
+    holds_stream: bool,
     removes_lock: bool,
     exits: bool,
     wait: Duration,
@@ -42,6 +44,10 @@ fn no_stop_method(pid: u32, _: PathBuf) -> Result<bool, StopWhy> {
     })
 }
 
+fn no_reply(pid: u32, _: PathBuf) -> Result<bool, StopWhy> {
+    Err(StopWhy::NoReply { pid })
+}
+
 fn not_stopped(pid: u32, pid_file: PathBuf) -> Result<bool, StopWhy> {
     Err(StopWhy::NotStopped { pid, pid_file })
 }
@@ -51,7 +57,13 @@ fn end(child: &mut Child) {
     child.wait().unwrap();
 }
 
-fn serve(listener: UnixListener, row: &Row, pid_file: PathBuf, child: &mut Child) -> Vec<String> {
+fn serve(
+    listener: UnixListener,
+    row: &Row,
+    pid_file: PathBuf,
+    child: &mut Child,
+    returned: Receiver<()>,
+) -> Vec<String> {
     let (mut stream, _) = listener.accept().unwrap();
     stream.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
     writeln!(stream, r#"{{"ccting":"0.9.0","pid":{}}}"#, child.id()).unwrap();
@@ -68,6 +80,9 @@ fn serve(listener: UnixListener, row: &Row, pid_file: PathBuf, child: &mut Child
     }
     if row.exits {
         end(child);
+    }
+    if row.holds_stream {
+        let _ = returned.recv();
     }
     seen
 }
@@ -89,9 +104,11 @@ fn run(row: &Row) -> Option<String> {
         state_id: paths.state_id.clone(),
     };
     std::fs::write(&paths.pid_file, lock.encode()).unwrap();
+    let (call_returned, returned) = channel();
     let (got, seen) = std::thread::scope(|scope| {
-        let server = scope.spawn(|| serve(listener, row, paths.pid_file.clone(), &mut child));
+        let server = scope.spawn(|| serve(listener, row, paths.pid_file.clone(), &mut child, returned));
         let got = stop_server(&TOOL, &paths, LINE, &|_| row.chosen, Instant::now() + row.wait);
+        drop(call_returned);
         (got.map_err(|failure| failure.why), server.join().unwrap())
     });
     end(&mut child);
@@ -111,6 +128,7 @@ fn stop_server_outcomes() {
             case: "answers",
             chosen: true,
             reply: Some(SUCCESS),
+            holds_stream: false,
             removes_lock: true,
             exits: true,
             wait: LONG,
@@ -120,6 +138,7 @@ fn stop_server_outcomes() {
             case: "predating, error reply",
             chosen: true,
             reply: Some(UNKNOWN_METHOD),
+            holds_stream: false,
             removes_lock: false,
             exits: false,
             wait: LONG,
@@ -129,15 +148,27 @@ fn stop_server_outcomes() {
             case: "predating, closes",
             chosen: true,
             reply: None,
+            holds_stream: false,
             removes_lock: false,
             exits: false,
             wait: LONG,
             want: no_stop_method,
         },
         Row {
+            case: "silent",
+            chosen: true,
+            reply: None,
+            holds_stream: true,
+            removes_lock: false,
+            exits: false,
+            wait: SHORT,
+            want: no_reply,
+        },
+        Row {
             case: "deadline, lock kept",
             chosen: true,
             reply: Some(SUCCESS),
+            holds_stream: false,
             removes_lock: false,
             exits: false,
             wait: SHORT,
@@ -147,6 +178,7 @@ fn stop_server_outcomes() {
             case: "deadline, pid alive",
             chosen: true,
             reply: Some(SUCCESS),
+            holds_stream: false,
             removes_lock: true,
             exits: false,
             wait: SHORT,
@@ -156,6 +188,7 @@ fn stop_server_outcomes() {
             case: "not chosen",
             chosen: false,
             reply: None,
+            holds_stream: false,
             removes_lock: false,
             exits: false,
             wait: LONG,
