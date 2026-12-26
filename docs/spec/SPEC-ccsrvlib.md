@@ -106,7 +106,8 @@ gets the same fixes when it moves to the fixed version.
 - **Install.** A tool's `install` hands ccutillib the plain values of section 4.1; ccutillib wires the clients and
   registers the service. `uninstall` runs in the order of section 4.1. The database is kept unless `--purge` is given.
 - **Upgrades drain.** A new binary is put in place by rename; the running server finishes its in-flight requests and
-  restarts.
+  exits, and the next start runs the new binary: the service manager when a service is registered, else the next
+  CLI or relay call (ADR 0003).
 - **Starting on demand.** A tool's CLI or relay that finds its server not running (idle exit, or never started) starts
   it and waits for it, as Ting's `reach_server` does today. Only if that start fails does it report `<tool> server could
   not start: <cause>. Start it: <command>.` and do nothing else.
@@ -146,6 +147,9 @@ peer to read, then shuts both sides, even when the wait expires or fails. The ho
 cancel grace as its close window and normally performs that close on a separate thread. On Windows the peer-read wait
 uses `FlushFileBuffers` on a helper thread and is bounded by the deadline; on Unix it returns immediately. The wait
 is best-effort, not a guarantee that a client receives a complete reply.
+
+The tool calls `HttpListener::stop` as soon as `Drain::stop` returns; the listener stop shuts its sockets rather than
+waiting on writers. Worker-thread guards are ADR 0004.
 
 ### 4.1 The contract with ccutillib (agreed with ccutillib, 2026-12-23)
 
