@@ -115,6 +115,7 @@ gets the same fixes when it moves to the fixed version.
 `ccsrv-host`, `ccsrv-http-server` and `ccsrv-daemon`. A server can share clones of one `Drain` between its socket
 and HTTP listeners. `BoundServer::serve` and `start_http_listener` take that handle. The tool calls
 `Drain::stop(drain_limit, cancel_grace)` with its chosen durations; starting a listener does not itself call `stop`.
+`Drain::cancel_grace()` returns `None` before `stop` and the supplied grace duration after it starts.
 
 A drain counts requests, not open sessions. `enter()` returns a guard for an accepted request, or `None` once draining
 begins. Dropping the guard ends the count; its `is_cancelled()` reports when the drain limit has expired. Socket
@@ -130,6 +131,13 @@ Cancellation is observable through guards; socket handlers supply their own resp
 requests admitted after draining starts with 503, `Retry-After: 1` and `Connection: close`. At the limit it attempts
 a 503 for an unanswered in-flight response and closes the connection; a response already being written can instead
 be cut. Closing a connection does not force a tool handler to stop running.
+
+For socket clients, `HostDaemon::stop(close_wait)` takes a tool-supplied close wait; `close_clients(close_wait)`
+closes clients in parallel with a separate wait window for each. A bounded close shuts the write side, waits for the
+peer to read, then shuts both sides, even when the wait expires or fails. The host's `Cut` closer uses the drain's
+cancel grace as its close window and normally performs that close on a separate thread. On Windows the peer-read wait
+uses `FlushFileBuffers` on a helper thread and is bounded by the deadline; on Unix it returns immediately. The wait
+is best-effort, not a guarantee that a client receives a complete reply.
 
 ### 4.1 The contract with ccutillib (agreed with ccutillib, 2026-12-23)
 
