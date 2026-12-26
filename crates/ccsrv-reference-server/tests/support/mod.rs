@@ -100,6 +100,18 @@ pub fn reach(tool: ToolId, exe: &Path, version: &str, env: &Environment) -> (Buf
         let process = env.command(exe, &tool, "serve").stdin(Stdio::null())
             .stdout(Stdio::from(log.try_clone()?)).stderr(Stdio::from(log)).spawn()?;
         *child.lock().unwrap() = Some(process);
+        let child = Arc::clone(&child);
+        std::thread::spawn(move || loop {
+            let finished = {
+                let mut slot = child.lock().unwrap();
+                match slot.as_mut() {
+                    Some(process) => !matches!(process.try_wait(), Ok(None)),
+                    None => true,
+                }
+            };
+            if finished { break; }
+            std::thread::sleep(Duration::from_millis(10));
+        });
         Ok(())
     };
     let hello = ClientHello { pid: std::process::id(), host_pid: None }.to_line(&tool);
