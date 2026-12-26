@@ -184,23 +184,26 @@ fn stop_returns_while_a_reply_is_stuck_on_a_client_that_stopped_reading() {
 }
 
 #[test]
-fn refused_client_that_never_reads_does_not_hold_the_server() {
+fn server_exits_while_a_refused_client_never_reads_and_a_handler_is_stuck() {
     let tmp = TempDir::new("http-drain-refused-client");
     let drain = Drain::new();
-    let (app, _, _release) = new_app();
+    let (app, started, release) = new_app();
     let mut server = listener(&tmp, app, drain.clone());
     let mut a = client(server.port);
     write!(a.get_mut(), "NOT-HTTP\r\n\r\n").unwrap();
-    let mut b = client(server.port);
-    post(&mut b, false, false);
-    assert_eq!(response(&mut b).0, 200);
+    assert_eq!(status_line(&mut a), 400);
+    let mut c = client(server.port);
+    post(&mut c, true, false);
+    started.recv_timeout(WAIT).unwrap();
     let (tx, rx) = mpsc::channel();
-    thread::spawn(move || { tx.send(drain.stop(Duration::from_secs(60), Duration::from_secs(60))).unwrap(); });
-    assert_eq!(rx.recv_timeout(WAIT).unwrap(), DrainEnd::Drained);
+    thread::spawn(move || { tx.send(drain.stop(Duration::ZERO, Duration::ZERO)).unwrap(); });
+    assert_eq!(rx.recv_timeout(WAIT).unwrap(), DrainEnd::Cut);
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || { server.stop(); tx.send(()).unwrap(); });
     assert!(rx.recv_timeout(WAIT).is_ok());
+    drop(release);
     drop(a);
+    drop(c);
 }
 
 #[test]
