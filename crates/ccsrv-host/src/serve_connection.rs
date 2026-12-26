@@ -1,11 +1,8 @@
-//! Serving one local connection.
-
 use super::{close_gently, read_client_hello, ConnectionHandler};
 use ccsrv_local::LocalStream;
 use std::io::{BufReader, Cursor, Read, Write};
 use std::time::Duration;
 
-/// How long the server waits for a client hello before serving without one.
 const CLIENT_HELLO_TIMEOUT: Duration = Duration::from_secs(3);
 
 pub fn serve_connection<H: ConnectionHandler>(
@@ -25,6 +22,6 @@ pub fn serve_connection<H: ConnectionHandler>(
     on_peers(peers.as_ref());
     let input = Box::new(BufReader::new(Cursor::new(put_back).chain(reader)));
     let served = handler.serve(peers.as_ref(), heard, input, writer);
-    close_gently(&closer);
+    close_gently(&closer, None);
     served
 }

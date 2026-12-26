@@ -1,9 +1,9 @@
-use super::{close_gently, serve_connection, Accepting, ClientEntry, CloseReason, ConnectionHandler};
-use ccsrv_ready::{listener_ready, lock_ignoring_poison, ACCEPT_RETRY};
+use super::{close_gently, serve_connection, Accepting, ClientEntry, CloseReason, ConnectionHandler, Drain};
 use ccsrv_local::{LocalListener, LocalStream};
+use ccsrv_ready::{listener_ready, lock_ignoring_poison, ACCEPT_RETRY};
 use std::io::ErrorKind;
-use std::net::Shutdown;
 use std::sync::atomic::Ordering;
+use std::time::Instant;
 
 pub fn accept_connections<H: ConnectionHandler>(listener: LocalListener, shared: Accepting<H>) {
     if listener.set_nonblocking(true).is_err() {
@@ -38,16 +38,27 @@ pub fn accept_connections<H: ConnectionHandler>(listener: LocalListener, shared:
                     client.peers = peers.cloned();
                 }
             };
-            let closer = move |reason: CloseReason| match reason {
-                CloseReason::Idle => close_gently(&closing),
-                CloseReason::Limit => {}
-                CloseReason::Cut => {
-                    let _ = closing.shutdown(Shutdown::Both);
-                }
-            };
-            let _ = drain.serve_connection(closer, || serve_connection(stream, &*handler, &hello, &known));
+            let _ = drain.serve_connection(connection_closer(closing, drain.clone()), || {
+                serve_connection(stream, &*handler, &hello, &known)
+            });
             lock_ignoring_poison(&clients).remove(&id);
         });
+    }
+}
+
+fn connection_closer(closing: LocalStream, drain: Drain) -> impl Fn(CloseReason) {
+    move |reason| match reason {
+        CloseReason::Idle => close_gently(&closing, None),
+        CloseReason::Limit => {}
+        CloseReason::Cut => {
+            let deadline = drain.cancel_grace().map(|grace| Instant::now() + grace);
+            match closing.try_clone() {
+                Ok(stream) => {
+                    std::thread::spawn(move || close_gently(&stream, deadline));
+                }
+                Err(_) => close_gently(&closing, deadline),
+            }
+        }
     }
 }
 

@@ -1,6 +1,9 @@
 mod close_reason;
 mod conn;
 mod drain;
+mod drain_cancel_grace;
+#[cfg(test)]
+mod drain_cancel_grace_tests;
 mod drain_end;
 mod drain_enter;
 #[cfg(test)]
