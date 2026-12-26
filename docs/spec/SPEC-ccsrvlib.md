@@ -51,6 +51,10 @@ version handshake (`ccsrv-hello`) is used through `ccsrv-daemon` on the server s
 side. The workspace dependency `ccsrv-drain` points to `crates/ccsrv-drain`. Registering a tool's server as a
 platform service is not here: it is ccutillib's (section 4.1).
 
+`ccsrv-sessions` generates an HTTP session ID by filling 16 bytes with `getrandom` on the supported platforms,
+including Windows, and encoding them as 32 lowercase hexadecimal characters. Failure to obtain randomness returns an
+I/O error.
+
 Not yet in `ccsrvlib`, inventoried for review and not lifted (ADR 0001): from Ting's `server-core/protocol`, the
 generic tool registry, tool call and result types, error replies and protocol version (Ting's index gate, CLI
 commands, building notes, fresh sync and savings stay Ting's); from Ting's `cli-botlink`, the one-shot call over
