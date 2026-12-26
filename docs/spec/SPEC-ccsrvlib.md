@@ -48,7 +48,8 @@ own (ADR 0001). A tool names the facade; the parts are how the facade is built.
 
 `ccsrv-process` (process liveness and start time) serves the lock parts; `ccsrv-testkit` is for tests only. The
 version handshake (`ccsrv-hello`) is used through `ccsrv-daemon` on the server side and `ccsrv-relay` on the client
-side. Registering a tool's server as a platform service is not here: it is ccutillib's (section 4.1).
+side. The workspace dependency `ccsrv-drain` points to `crates/ccsrv-drain`. Registering a tool's server as a
+platform service is not here: it is ccutillib's (section 4.1).
 
 Not yet in `ccsrvlib`, inventoried for review and not lifted (ADR 0001): from Ting's `server-core/protocol`, the
 generic tool registry, tool call and result types, error replies and protocol version (Ting's index gate, CLI
