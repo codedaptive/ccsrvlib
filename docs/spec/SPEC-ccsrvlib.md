@@ -109,6 +109,28 @@ gets the same fixes when it moves to the fixed version.
 - **Version mismatch.** The handshake (`ccsrv-hello`) refuses an incompatible peer: `<tool> <a> cannot talk to
   <other> <b>. Upgrade <which> with <command>.`
 
+### Drain handle
+
+`ccsrv-drain` provides `Drain`, `DrainGuard`, `DrainEnd` and `CloseReason`; these types are also re-exported by
+`ccsrv-host`, `ccsrv-http-server` and `ccsrv-daemon`. A server can share clones of one `Drain` between its socket
+and HTTP listeners. `BoundServer::serve` and `start_http_listener` take that handle. The tool calls
+`Drain::stop(drain_limit, cancel_grace)` with its chosen durations; starting a listener does not itself call `stop`.
+
+A drain counts requests, not open sessions. `enter()` returns a guard for an accepted request, or `None` once draining
+begins. Dropping the guard ends the count; its `is_cancelled()` reports when the drain limit has expired. Socket
+handlers must call `enter()` for their requests; the HTTP server does so per request. `serve_connection` associates
+entries on its serving thread with a registered connection and calls its closer when appropriate. At drain start idle
+registered connections close, and the accept loops stop accepting. Connections that become idle during the drain
+close when their last guard drops.
+
+`stop` waits up to the drain limit for counted requests. If they finish it returns `DrainEnd::Drained`. Otherwise it
+sets cancellation and calls the remaining connection closers with `CloseReason::Limit`, then waits up to the cancel
+grace. It returns `Cancelled` if the requests finish, or calls remaining closers with `Cut` and returns `Cut`.
+Cancellation is observable through guards; socket handlers supply their own response to it. The HTTP server refuses
+requests admitted after draining starts with 503, `Retry-After: 1` and `Connection: close`. At the limit it attempts
+a 503 for an unanswered in-flight response and closes the connection; a response already being written can instead
+be cut. Closing a connection does not force a tool handler to stop running.
+
 ### 4.1 The contract with ccutillib (agreed with ccutillib, 2026-12-23)
 
 `ccsrvlib` owns the server: building, starting, running and stopping it. ccutillib (its SPEC §3.2, §3.5) owns client
