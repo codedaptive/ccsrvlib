@@ -1,5 +1,3 @@
-//! `wait_for_peer_read`: waits until the peer has read what this end wrote.
-
 use crate::LocalStream;
 use std::time::Instant;
 

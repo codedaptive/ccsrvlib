@@ -1,7 +1,3 @@
-//! `LocalStream::wait_for_peer_read` on Windows.
-//!
-//! Uses `unsafe` once: `FlushFileBuffers`, on a helper thread that shares the pipe handle.
-
 use super::LocalStream;
 use std::os::windows::io::AsRawHandle;
 use std::sync::{mpsc, Arc};
