@@ -318,6 +318,7 @@ dependencies = [
  "ccsrv-hello",
  "ccsrv-identity",
  "ccsrv-local",
+ "ccsrv-process",
  "ccsrv-server-lock",
  "ccsrv-state",
  "ccsrv-testkit",
@@ -389,6 +390,7 @@ dependencies = [
 name = "ccsrv-stop"
 version = "1.1.1"
 dependencies = [
+ "ccsrv-hello",
  "libc",
 ]
 
