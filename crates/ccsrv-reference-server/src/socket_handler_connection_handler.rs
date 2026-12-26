@@ -1,10 +1,9 @@
 use super::{ClientHello, SocketHandler};
-use ccsrv_daemon::ConnectionHandler;
+use ccsrv_daemon::{answer_stop_request, ConnectionHandler};
 use ccsrv_ipc::LocalStream;
 use ccsrv_mcp::LineHandler;
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
-use std::sync::atomic::Ordering;
 
 impl ConnectionHandler for SocketHandler {
     type Peers = ClientHello;
@@ -27,18 +26,17 @@ impl ConnectionHandler for SocketHandler {
             if line.is_empty() {
                 continue;
             }
-            let message: Value = serde_json::from_str(&line).unwrap_or_default();
-            if message["method"] == "server/stop" {
-                let reply = json!({"jsonrpc": "2.0", "id": message["id"], "result": {}});
-                let written = write_line(&mut output, &reply.to_string());
-                self.stop.store(true, Ordering::SeqCst);
+            if let Some(written) = answer_stop_request(&line, &mut output, &self.stop) {
                 written?;
                 continue;
             }
             let guard = self.session.drain.enter();
             let reply = match guard {
                 Some(_) => self.session.handle_line(&line),
-                None => message.get("id").map(|id| draining_reply(self.session.tool.name, id)),
+                None => {
+                    let message: Value = serde_json::from_str(&line).unwrap_or_default();
+                    message.get("id").map(|id| draining_reply(self.session.tool.name, id))
+                }
             };
             if let Some(reply) = reply {
                 write_line(&mut output, &reply)?;
