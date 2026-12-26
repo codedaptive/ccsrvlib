@@ -44,7 +44,9 @@ for ever. On Windows a close could drop a reply the client had not yet read.
 
 ## Consequences
 
-- A tool chooses how long upgrades may wait. Requests are waited on for at most `drain_limit + cancel_grace`; the
-  time to exit also includes the closers, the socket `Cut` window and, on Windows, `close_wait`, all set by the tool.
+- A tool chooses how long upgrades may wait. Requests are waited on for at most `drain_limit + cancel_grace`. The
+  socket `Cut` closer runs detached, so its `cancel_grace` window bounds when those connections finish closing, not
+  when the server exits; the time to exit includes the synchronous closers and, on Windows, `close_wait`, both set
+  by the tool.
 - Socket tools must take a guard per request, or their requests are not protected by the drain.
 - A client may still miss a reply cut at the end of the cancel grace; that is the price of a bounded upgrade.

@@ -32,6 +32,21 @@ agent ──MCP──> tool's server (built from ccsrvlib crates)
 5. **Built on the moot SDK** where a kit fits: PersistenceKit for the database.
 6. **Hard contract boundary.** Everything `ccsrvlib` promises is tested in the `ccsrvlib` repository and nowhere else.
 
+### 2.1 What decision 4 still lacks
+
+Measured against `ccsrv-reference-server` (section 5). These are gaps, not built and not scheduled:
+
+- **No message from server to client outside a reply.** A session is a `LineHandler`: one message in, at most one
+  reply out. The HTTP transport answers `GET` with 405 and opens no event stream, and the relay only passes lines
+  through the handler, so a server cannot send a notification, progress or a request of its own on either transport.
+- **No tasks.** There is no task identity, status, polling or later result retrieval. A long tool call holds its
+  request open until it finishes.
+- **Tasks and the drain.** A drain counts open requests and cuts them after `drain_limit + cancel_grace`
+  (ADR 0003). A task that outlives its request would need its own rule for upgrades (finish, persist or refuse
+  before the drain), which is decided when tasks are built.
+- **No protocol revision named.** The MCP revision that defines tasks and notifications is named when they are
+  built, as decision 4 says.
+
 ## 3. Crates
 
 A tool depends on six crates. Five of them are facades: each re-exports small part crates and holds no code of its
@@ -212,6 +227,11 @@ store.
 3. **Done** when every `ccting` command and MCP tool behaves as before, on macOS (Apple Silicon, arm64), Linux and Windows, with no Ting code
    in `ccsrvlib` and no server code in Ting's logic crates.
 
+Before Ting moves, `ccsrv-reference-server` (a program, `publish = false`, depended on by no tool) shows the
+composition Ting will use: one binary that runs any named example tool with `<tool> serve`, `relay` and `stop`,
+built only from the facades `ccsrv-daemon`, `ccsrv-mcp`, `ccsrv-relay` and `ccsrv-ipc` and from `ccsrv-db`, and
+stopping in the order of ADR 0003.
+
 ## 6. Testing: the hard boundary
 
 - Every promise in sections 3 and 4 is tested in the `ccsrvlib` repository.
@@ -219,6 +239,10 @@ store.
   Generic database promises (concurrency, migration, timeouts) are tested here; a tool tests its own use of its
   tables.
 - Tests follow the Code Chi test rule: a test declares the files it compiles, and Jin decides what runs.
+- `ccsrv-reference-server`'s integration tests are the end-to-end tests of the composition, on isolated temporary
+  state: a client initializes over HTTP and over the relay; a call in flight across a drain-first replacement is
+  answered and the next call reaches the new process; two tools share no state dir, lock, port, key backup or
+  database.
 
 ## 7. Test commands
 
