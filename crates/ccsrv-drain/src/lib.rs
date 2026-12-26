@@ -1,6 +1,7 @@
 mod close_reason;
 mod conn;
 mod drain;
+mod drain_attributed_connection;
 mod drain_cancel_grace;
 #[cfg(test)]
 mod drain_cancel_grace_tests;
