@@ -120,17 +120,21 @@ and HTTP listeners. `BoundServer::serve` and `start_http_listener` take that han
 A drain counts requests, not open sessions. `enter()` returns a guard for an accepted request, or `None` once draining
 begins. Dropping the guard ends the count; its `is_cancelled()` reports when the drain limit has expired. Socket
 handlers must call `enter()` for their requests; the HTTP server does so per request. `serve_connection` associates
-entries on its serving thread with a registered connection and calls its closer when appropriate. At drain start idle
+entries on its serving thread with a registered connection and calls its closer when appropriate. To attribute a
+worker thread's guard to that connection, call `on_this_connection()` on the serving thread and pass the returned
+handle to the worker. Its bound connection takes precedence over a nested serving connection. At drain start idle
 registered connections close, and the accept loops stop accepting. Connections that become idle during the drain
-close when their last guard drops.
+close when their last guard drops. A socket connection that starts serving after draining begins gives the handler at
+most one request line, then closes; the handler is responsible for refusing that request.
 
 `stop` waits up to the drain limit for counted requests. If they finish it returns `DrainEnd::Drained`. Otherwise it
 sets cancellation and calls the remaining connection closers with `CloseReason::Limit`, then waits up to the cancel
 grace. It returns `Cancelled` if the requests finish, or calls remaining closers with `Cut` and returns `Cut`.
 Cancellation is observable through guards; socket handlers supply their own response to it. The HTTP server refuses
-requests admitted after draining starts with 503, `Retry-After: 1` and `Connection: close`. At the limit it attempts
-a 503 for an unanswered in-flight response and closes the connection; a response already being written can instead
-be cut. Closing a connection does not force a tool handler to stop running.
+requests admitted after draining starts with 503, `Retry-After: 1` and `Connection: close`. At the limit a separate
+closer waits for the reply lock, attempts a 503 for an unanswered in-flight response, then closes the connection. A
+response already being written can finish; if a counted request remains at the end of the cancel grace, `Cut` closes
+the connection even if the write is stuck. Closing a connection does not force a tool handler to stop running.
 
 For socket clients, `HostDaemon::stop(close_wait)` takes a tool-supplied close wait; `close_clients(close_wait)`
 closes clients in parallel with a separate wait window for each. A bounded close shuts the write side, waits for the
