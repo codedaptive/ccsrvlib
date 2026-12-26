@@ -15,6 +15,7 @@ sha2 = "0.10"
 libc = "0.2"
 # Moot's PersistenceKit, the database every Code Chi tool opens through ccsrv-db. A tag, never a branch.
 persistence-kit = { git = "https://github.com/codedaptive/moot-system", tag = "v1.1.9" }
+ccsrv-drain = { path = "crates/ccsrv-drain" }
 ccsrv-hello = { path = "crates/ccsrv-hello" }
 ccsrv-host = { path = "crates/ccsrv-host" }
 ccsrv-http = { path = "crates/ccsrv-http" }
