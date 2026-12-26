@@ -41,6 +41,8 @@ fn an_in_flight_call_survives_a_drain_first_replacement_and_the_next_call_reache
     }
     let new_exe = tmp.join("bin/srv.new");
     std::fs::copy(probe_bin(), &new_exe).unwrap();
+    #[cfg(windows)]
+    std::fs::rename(&exe, tmp.join("bin/srv.old")).unwrap();
     std::fs::rename(&new_exe, &exe).unwrap();
     let answer = reply(&mut stream);
     assert_eq!(answer["id"], 2);
