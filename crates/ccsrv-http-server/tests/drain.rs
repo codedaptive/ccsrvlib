@@ -36,7 +36,12 @@ impl LineHandler for Session {
             self.started.send(()).unwrap();
             let _ = self.release.lock().unwrap().recv();
         }
-        Some(serde_json::json!({"id": message["id"], "result": "done"}).to_string())
+        let result = if message.get("large").and_then(|v| v.as_bool()) == Some(true) {
+            "x".repeat(32 * 1024 * 1024)
+        } else {
+            "done".to_string()
+        };
+        Some(serde_json::json!({"id": message["id"], "result": result}).to_string())
     }
 }
 
@@ -57,15 +62,18 @@ fn client(port: u16) -> BufReader<TcpStream> {
     BufReader::new(stream)
 }
 
-fn post(client: &mut BufReader<TcpStream>, slow: bool) {
-    let body = format!("{{\"method\":\"initialize\",\"id\":1,\"slow\":{slow}}}");
+fn post(client: &mut BufReader<TcpStream>, slow: bool, large: bool) {
+    let body = format!("{{\"method\":\"initialize\",\"id\":1,\"slow\":{slow},\"large\":{large}}}");
     write!(client.get_mut(), "POST /mcp HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}", body.len(), body).unwrap();
 }
 
-fn response(client: &mut BufReader<TcpStream>) -> (u16, Vec<(String, String)>, String) {
+fn status_line(client: &mut BufReader<TcpStream>) -> u16 {
     let mut status = String::new();
     client.read_line(&mut status).unwrap();
-    let code = status.split_whitespace().nth(1).unwrap().parse().unwrap();
+    status.split_whitespace().nth(1).unwrap().parse().unwrap()
+}
+
+fn response_rest(client: &mut BufReader<TcpStream>) -> (Vec<(String, String)>, String) {
     let mut headers = Vec::new();
     loop {
         let mut line = String::new();
@@ -76,8 +84,15 @@ fn response(client: &mut BufReader<TcpStream>) -> (u16, Vec<(String, String)>, S
     }
     let length = headers.iter().find(|(key, _)| key == "content-length").map(|(_, value)| value.parse().unwrap()).unwrap_or(0);
     let mut body = vec![0; length];
-    client.read_exact(&mut body).unwrap();
-    (code, headers, String::from_utf8(body).unwrap())
+    let result = client.read_exact(&mut body);
+    assert!(result.is_ok(), "incomplete HTTP response body: {result:?}");
+    (headers, String::from_utf8(body).unwrap())
+}
+
+fn response(client: &mut BufReader<TcpStream>) -> (u16, Vec<(String, String)>, String) {
+    let code = status_line(client);
+    let (headers, body) = response_rest(client);
+    (code, headers, body)
 }
 
 fn wait_for_drain(drain: &Drain) {
@@ -95,7 +110,7 @@ fn in_flight_post_finishes_before_listener_replacement() {
     let (app, started, release) = new_app();
     let mut first = listener(&tmp, app, drain.clone());
     let mut request = client(first.port);
-    post(&mut request, true);
+    post(&mut request, true, false);
     started.recv_timeout(WAIT).unwrap();
     let stopping = thread::spawn({ let drain = drain.clone(); move || drain.stop(Duration::from_secs(10), Duration::from_secs(10)) });
     wait_for_drain(&drain);
@@ -109,7 +124,7 @@ fn in_flight_post_finishes_before_listener_replacement() {
     let mut replacement = listener(&tmp, app, Drain::new());
     assert_eq!(replacement.port, first.port);
     let mut request = client(replacement.port);
-    post(&mut request, false);
+    post(&mut request, false, false);
     let (status, _, body) = response(&mut request);
     assert_eq!(status, 200);
     assert_eq!(serde_json::from_str::<serde_json::Value>(&body).unwrap()["result"], "done");
@@ -123,7 +138,7 @@ fn slow_post_receives_retry_after_at_the_limit() {
     let (app, started, release) = new_app();
     let mut server = listener(&tmp, app, drain.clone());
     let mut request = client(server.port);
-    post(&mut request, true);
+    post(&mut request, true, false);
     started.recv_timeout(WAIT).unwrap();
     let stopping = thread::spawn(move || drain.stop(Duration::from_millis(200), Duration::from_millis(200)));
     let (status, headers, _) = response(&mut request);
@@ -135,6 +150,40 @@ fn slow_post_receives_retry_after_at_the_limit() {
 }
 
 #[test]
+fn response_mid_write_at_the_limit_is_read_whole() {
+    let tmp = TempDir::new("http-drain-mid-write");
+    let drain = Drain::new();
+    let (app, _, _release) = new_app();
+    let mut server = listener(&tmp, app, drain.clone());
+    let mut request = client(server.port);
+    request.get_ref().set_read_timeout(Some(Duration::from_secs(60))).unwrap();
+    post(&mut request, false, true);
+    let status = status_line(&mut request);
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || { tx.send(drain.stop(Duration::ZERO, Duration::from_secs(60))).unwrap(); });
+    let (_, body) = response_rest(&mut request);
+    assert_eq!(status, 200);
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&body).unwrap()["result"].as_str().unwrap().len(), 32 * 1024 * 1024);
+    assert_ne!(rx.recv_timeout(Duration::from_secs(60)).unwrap(), DrainEnd::Cut);
+    server.stop();
+}
+
+#[test]
+fn stop_returns_while_a_reply_is_stuck_on_a_client_that_stopped_reading() {
+    let tmp = TempDir::new("http-drain-stuck-write");
+    let drain = Drain::new();
+    let (app, _, _release) = new_app();
+    let mut server = listener(&tmp, app, drain.clone());
+    let mut request = client(server.port);
+    post(&mut request, false, true);
+    assert_eq!(status_line(&mut request), 200);
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || { tx.send(drain.stop(Duration::ZERO, Duration::ZERO)).unwrap(); });
+    assert_eq!(rx.recv_timeout(WAIT).unwrap(), DrainEnd::Cut);
+    server.stop();
+}
+
+#[test]
 fn post_during_drain_is_refused_with_retry_after() {
     let drain = Drain::new();
     assert_eq!(drain.stop(Duration::ZERO, Duration::ZERO), DrainEnd::Drained);
@@ -143,7 +192,7 @@ fn post_during_drain_is_refused_with_retry_after() {
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let mut request = client(listener.local_addr().unwrap().port());
     let (stream, _) = listener.accept().unwrap();
-    post(&mut request, false);
+    post(&mut request, false, false);
     let serving = thread::spawn(move || serve_http_connection(stream, &shared));
     let (status, headers, _) = response(&mut request);
     assert_eq!(status, 503);
@@ -158,7 +207,7 @@ fn idle_http_keep_alive_closes_at_drain_start() {
     let (app, _, _release) = new_app();
     let mut server = listener(&tmp, app, drain.clone());
     let mut request = client(server.port);
-    post(&mut request, false);
+    post(&mut request, false, false);
     assert_eq!(response(&mut request).0, 200);
     assert_eq!(drain.stop(Duration::from_secs(10), Duration::from_secs(10)), DrainEnd::Drained);
     assert_eq!(request.read(&mut [0]).unwrap(), 0);
