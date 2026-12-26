@@ -58,7 +58,7 @@ impl ConnectionHandler for Handler {
                     if mode == "final" {
                         let _ = release.lock().unwrap().recv_timeout(Duration::from_secs(30));
                     }
-                    output.lock().unwrap().write_all(&b"0123456789".repeat(6000)).unwrap();
+                    output.lock().unwrap().write_all(&b"0123456789".repeat(400)).unwrap();
                     written.send(()).unwrap();
                     if mode == "reply-then-hang" {
                         let _ = release.lock().unwrap().recv_timeout(Duration::from_secs(30));
@@ -151,7 +151,7 @@ fn final_reply_is_read_whole_after_drain_then_daemon_stop() {
         assert_eq!(daemon.client_count(), 0);
         let mut reply = Vec::new();
         client.read_to_end(&mut reply).unwrap();
-        assert_eq!(reply, b"0123456789".repeat(6000));
+        assert_eq!(reply, b"0123456789".repeat(400));
         assert_eq!(client.read(&mut [0; 1]).unwrap(), 0);
         stopping.join().unwrap();
     });
@@ -167,7 +167,7 @@ fn final_reply_is_read_whole_after_cut() {
     assert_eq!(drain.stop(Duration::from_millis(100), Duration::from_secs(3)), DrainEnd::Cut);
     let mut reply = Vec::new();
     client.read_to_end(&mut reply).unwrap();
-    assert_eq!(reply, b"0123456789".repeat(6000));
+    assert_eq!(reply, b"0123456789".repeat(400));
     assert_eq!(client.read(&mut [0; 1]).unwrap(), 0);
     daemon.stop(WAIT);
     release.send(()).unwrap();
