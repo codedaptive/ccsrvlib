@@ -7,17 +7,9 @@ use std::net::{Shutdown, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-/// How long each read of a refused connection waits for more client bytes; a read that hears nothing in that
-/// time ends the drain and the connection closes. Closing a socket with unread bytes makes macOS and Linux
-/// send a reset, which can destroy the refusal before the client reads it; a client that is still sending its
-/// body is mid-send, so a short wait catches the rest of it.
-const DRAIN_WAIT: Duration = Duration::from_secs(1);
+const DISCARD_WAIT: Duration = Duration::from_secs(1);
 
-/// The most client bytes a refused connection reads and discards before it closes: enough for the body a
-/// refused request is likely still sending. It bounds the bytes, not the time: `DRAIN_WAIT` applies to each
-/// read and there is no total deadline, so a client that sends a few bytes under `DRAIN_WAIT` apart holds
-/// the thread until it stops, closes or reaches the cap.
-const DRAIN_CAP: u64 = 64 * 1024;
+const DISCARD_CAP: u64 = 64 * 1024;
 
 pub fn serve_http_connection<A: HttpApp>(stream: TcpStream, shared: &HttpShared<A>) -> io::Result<()> {
     let reply = Arc::new(Mutex::new(Reply {
@@ -32,8 +24,10 @@ pub fn serve_http_connection<A: HttpApp>(stream: TcpStream, shared: &HttpShared<
             Ok(Some(request)) => request,
             Ok(None) => return Ok(()),
             Err(error) => {
-                write_http_response(&mut lock_ignoring_poison(&reply).writer, &refusal(error, shared)?)?;
-                close_after_refusal(reader.get_ref());
+                let response = refusal(error, shared)?;
+                let mut state = lock_ignoring_poison(&reply);
+                write_http_response(&mut state.writer, &response)?;
+                discard_after_refusal(reader.get_ref());
                 return Ok(());
             }
         };
@@ -44,7 +38,6 @@ pub fn serve_http_connection<A: HttpApp>(stream: TcpStream, shared: &HttpShared<
     })
 }
 
-/// The response to a request that could not be read, or the I/O error that stopped it.
 fn refusal<A: HttpApp>(error: HttpReadError, shared: &HttpShared<A>) -> io::Result<HttpResponse> {
     Ok(HttpResponse {
         headers: vec![
@@ -61,10 +54,8 @@ fn refusal<A: HttpApp>(error: HttpReadError, shared: &HttpShared<A>) -> io::Resu
     })
 }
 
-/// Shuts the write side after a refusal and discards what the client still sends; the connection is
-/// closing whatever happens, so errors here change nothing and are not reported.
-fn close_after_refusal(stream: &TcpStream) {
+fn discard_after_refusal(stream: &TcpStream) {
     let _ = stream.shutdown(Shutdown::Write);
-    let _ = stream.set_read_timeout(Some(DRAIN_WAIT));
-    let _ = io::copy(&mut stream.take(DRAIN_CAP), &mut io::sink());
+    let _ = stream.set_read_timeout(Some(DISCARD_WAIT));
+    let _ = io::copy(&mut stream.take(DISCARD_CAP), &mut io::sink());
 }
