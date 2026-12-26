@@ -184,6 +184,26 @@ fn stop_returns_while_a_reply_is_stuck_on_a_client_that_stopped_reading() {
 }
 
 #[test]
+fn refused_client_that_never_reads_does_not_hold_the_server() {
+    let tmp = TempDir::new("http-drain-refused-client");
+    let drain = Drain::new();
+    let (app, _, _release) = new_app();
+    let mut server = listener(&tmp, app, drain.clone());
+    let mut a = client(server.port);
+    write!(a.get_mut(), "NOT-HTTP\r\n\r\n").unwrap();
+    let mut b = client(server.port);
+    post(&mut b, false, false);
+    assert_eq!(response(&mut b).0, 200);
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || { tx.send(drain.stop(Duration::from_secs(60), Duration::from_secs(60))).unwrap(); });
+    assert_eq!(rx.recv_timeout(WAIT).unwrap(), DrainEnd::Drained);
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || { server.stop(); tx.send(()).unwrap(); });
+    assert!(rx.recv_timeout(WAIT).is_ok());
+    drop(a);
+}
+
+#[test]
 fn post_during_drain_is_refused_with_retry_after() {
     let drain = Drain::new();
     assert_eq!(drain.stop(Duration::ZERO, Duration::ZERO), DrainEnd::Drained);
