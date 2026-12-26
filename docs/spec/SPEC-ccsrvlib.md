@@ -245,7 +245,8 @@ is used for the handshake and MCP initialize response.
   state: a client initializes over HTTP and over the relay; a call in flight across a drain-first replacement is
   answered and the next call reaches the new process and probe version; a relay replaces an older release; and two
   tools share no state dir, lock, port, key backup or database. The Unix draining-refusal test also covers the
-  socket's `-32000` call-again error and the absence of a reply to a notification.
+  socket's `-32000` call-again error and the absence of a reply to a notification. On Windows the replacement
+  test renames the running executable aside before renaming the new binary into place.
 
 ## 7. Test commands
 
