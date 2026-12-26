@@ -3,8 +3,8 @@ use ccsrv_reference_server::{run_relay, run_server, run_stop, tool_for_name};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let [name, action] = args.as_slice() else {
+    let mut args = std::env::args().skip(1);
+    let (Some(name), Some(action), None) = (args.next(), args.next(), args.next()) else {
         return usage();
     };
     let action: fn(&ToolId) -> Result<(), String> = match action.as_str() {
@@ -13,7 +13,7 @@ fn main() -> ExitCode {
         "stop" => |tool| run_stop(tool).map(|_| ()),
         _ => return usage(),
     };
-    match tool_for_name(name).and_then(|tool| action(&tool)) {
+    match tool_for_name(name.leak()).and_then(|tool| action(&tool)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(why) => {
             eprintln!("{why}");

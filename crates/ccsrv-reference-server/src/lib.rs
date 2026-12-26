@@ -15,6 +15,7 @@ mod session_line_handler;
 mod session_line_handler_tests;
 mod socket_handler;
 mod socket_handler_connection_handler;
+mod stop_server;
 mod tool_for_name;
 #[cfg(test)]
 mod tool_for_name_tests;
@@ -27,6 +28,7 @@ pub use run_server::run_server;
 pub use run_stop::run_stop;
 pub use session::Session;
 pub use socket_handler::SocketHandler;
+pub use stop_server::stop_server;
 pub use tool_for_name::tool_for_name;
 pub use tool_state_dir::tool_state_dir;
 pub use version::VERSION;
