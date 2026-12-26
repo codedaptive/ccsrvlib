@@ -25,8 +25,7 @@ pub fn serve_http_connection<A: HttpApp>(stream: TcpStream, shared: &HttpShared<
             Ok(None) => return Ok(()),
             Err(error) => {
                 let response = refusal(error, shared)?;
-                let mut state = lock_ignoring_poison(&reply);
-                write_http_response(&mut state.writer, &response)?;
+                write_http_response(&mut lock_ignoring_poison(&reply).writer, &response)?;
                 discard_after_refusal(reader.get_ref());
                 return Ok(());
             }
