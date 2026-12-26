@@ -143,12 +143,14 @@ gets the same fixes when it moves to the fixed version.
   <other> <b>. Upgrade <which> with <command>.`
 - **Stopping a server, older releases included.** `server/stop` is one JSON-RPC method whose request and reply are
   defined once in `ccsrv-hello`. On the server, the tool passes each line to `answer_stop_request`, which answers
-  `server/stop` and sets the stop flag the tool reads; the socket host never reads a tool's messages. On the client,
-  `stop_server` connects with its own hello, sends `server/stop` and is done only when the server lock is released
-  and the old process is gone, by one deadline the caller passes. A server that does not answer is reported, never
-  signalled: `cannot stop the <tool> server: version <v> (pid <n>) does not answer server/stop; stop it with that
-  release's own stop command.` Release 1.2.0 is the first with `server/stop`, so it is the oldest release a later
-  one can replace this way.
+  `server/stop` and sets the stop flag the tool reads; the socket host never reads a tool's messages. The helper is
+  re-exported by `ccsrv-daemon`. On the client, `ccsrv-relay` re-exports `stop_server`: it connects, checks the
+  server hello against a caller-supplied predicate, sends the caller's hello and `server/stop`, and returns `true`
+  only when the old lock no longer names that process and the old process is gone, by one caller-supplied deadline.
+  It returns `false` if no matching server is found. Failures distinguish an unsupported stop method, no reply by
+  the deadline, and an acknowledged stop that did not complete. There is no signal fallback: the unsupported-method
+  message names the version and pid and tells the user to use that release's own stop command. Release 1.2.0 is the
+  first with `server/stop`, so it is the oldest release a later one can replace this way.
 
 ### Drain handle
 
