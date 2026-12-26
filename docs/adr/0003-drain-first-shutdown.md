@@ -21,8 +21,12 @@ for ever. On Windows a close could drop a reply the client had not yet read.
    and `ccsrv-daemon` re-export it.
 2. **One handle per server.** The socket and HTTP sides share clones of one `Drain`, so a single
    `stop(drain_limit, cancel_grace)` drains both with the same limits.
-3. **The tool owns both durations.** `ccsrvlib` sets no default. The worst case is `drain_limit + cancel_grace`,
-   with no hidden multiplier.
+3. **The tool owns every duration.** `ccsrvlib` sets no default and hides no multiplier. `drain_limit +
+   cancel_grace` bounds the two waits for counted requests, not the total time to exit: `Drain::stop` runs the
+   connection closers synchronously, so their work adds to it. The socket host's `Cut` closer closes within a window
+   of `cancel_grace`, normally on a separate thread. `HostDaemon::stop(close_wait)` then adds up to `close_wait` for
+   the peer-read wait on Windows (clients close in parallel; Unix does not wait). `HttpListener::stop` is the tool's
+   to sequence (point 8).
 4. **Requests are counted, not sessions.** The tool takes a guard per request; the HTTP server does so itself. An
    idle connection closes when the drain starts, or when its last guard drops; accept loops stop at drain start.
 5. **Three phases.** Wait up to `drain_limit` for counted requests; then set cancellation, call closers with `Limit`
@@ -40,6 +44,7 @@ for ever. On Windows a close could drop a reply the client had not yet read.
 
 ## Consequences
 
-- A tool chooses how long upgrades may wait and can rely on the server exiting within `drain_limit + cancel_grace`.
+- A tool chooses how long upgrades may wait. Requests are waited on for at most `drain_limit + cancel_grace`; the
+  time to exit also includes the closers, the socket `Cut` window and, on Windows, `close_wait`, all set by the tool.
 - Socket tools must take a guard per request, or their requests are not protected by the drain.
 - A client may still miss a reply cut at the end of the cancel grace; that is the price of a bounded upgrade.
