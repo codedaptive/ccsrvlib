@@ -67,7 +67,7 @@ fn a_failed_bind_releases_the_lock_and_a_fallback_is_published() {
     let fallback = tmp.join("b.sock");
     paths.sockets.push(fallback.clone());
     let result = HostDaemon::<EchoHandler>::bind(&TOOL, &paths, "1", 1);
-    let server = result.unwrap().serve(std::sync::Arc::new(EchoHandler));
+    let server = result.unwrap().serve(std::sync::Arc::new(EchoHandler), ccsrv_host::Drain::new());
     let record = ServerLock::decode(&std::fs::read_to_string(&paths.pid_file).unwrap()).unwrap();
     assert_eq!(record.socket_path, fallback.to_str().unwrap());
     assert_eq!(fallback.metadata().unwrap().permissions().mode() & 0o777, 0o600);
