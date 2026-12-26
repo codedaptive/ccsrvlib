@@ -65,12 +65,11 @@ pub fn run_server(tool: &ToolId) -> Result<(), String> {
 }
 
 fn bind(tool: &ToolId, paths: &ServerPaths, started_at: u64) -> Result<Option<BoundServer>, String> {
-    let attempt = || HostDaemon::<SocketHandler>::bind(tool, paths, VERSION, started_at);
-    let outcome = match attempt() {
+    let outcome = match HostDaemon::<SocketHandler>::bind(tool, paths, VERSION, started_at) {
         Err(DaemonStartError::LockHeld { contents: Some(text), .. })
             if clear_stale_server_lock(&paths.pid_file, &text, false) =>
         {
-            attempt()
+            HostDaemon::<SocketHandler>::bind(tool, paths, VERSION, started_at)
         }
         other => other,
     };
