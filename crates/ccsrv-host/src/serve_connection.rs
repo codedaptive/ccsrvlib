@@ -1,16 +1,13 @@
 //! Serving one local connection.
 
-use super::{read_client_hello, ConnectionHandler};
+use super::{close_gently, read_client_hello, ConnectionHandler};
 use ccsrv_local::LocalStream;
 use std::io::{BufReader, Cursor, Read, Write};
-use std::net::Shutdown;
 use std::time::Duration;
 
 /// How long the server waits for a client hello before serving without one.
 const CLIENT_HELLO_TIMEOUT: Duration = Duration::from_secs(3);
 
-/// Writes `hello_line`, reads the optional client hello (`read_client_hello`), reports the peers to
-/// `on_peers`, and hands the connection to `handler`. Shuts the connection down when the handler returns.
 pub fn serve_connection<H: ConnectionHandler>(
     stream: LocalStream,
     handler: &H,
@@ -28,6 +25,6 @@ pub fn serve_connection<H: ConnectionHandler>(
     on_peers(peers.as_ref());
     let input = Box::new(BufReader::new(Cursor::new(put_back).chain(reader)));
     let served = handler.serve(peers.as_ref(), heard, input, writer);
-    let _ = closer.shutdown(Shutdown::Both);
+    close_gently(&closer);
     served
 }

@@ -1,4 +1,4 @@
-use super::{serve_connection, Accepting, ClientEntry, CloseReason, ConnectionHandler};
+use super::{close_gently, serve_connection, Accepting, ClientEntry, CloseReason, ConnectionHandler};
 use ccsrv_ready::{listener_ready, lock_ignoring_poison, ACCEPT_RETRY};
 use ccsrv_local::{LocalListener, LocalStream};
 use std::io::ErrorKind;
@@ -38,8 +38,10 @@ pub fn accept_connections<H: ConnectionHandler>(listener: LocalListener, shared:
                     client.peers = peers.cloned();
                 }
             };
-            let closer = move |reason: CloseReason| {
-                if reason != CloseReason::Limit {
+            let closer = move |reason: CloseReason| match reason {
+                CloseReason::Idle => close_gently(&closing),
+                CloseReason::Limit => {}
+                CloseReason::Cut => {
                     let _ = closing.shutdown(Shutdown::Both);
                 }
             };

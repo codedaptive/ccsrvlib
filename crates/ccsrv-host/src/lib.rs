@@ -6,6 +6,7 @@ mod bind_first_usable_socket;
 mod bound_server;
 mod bound_server_serve;
 mod client_entry;
+mod close_gently;
 mod connection_handler;
 mod daemon_start_error;
 mod daemon_start_error_display;
@@ -35,3 +36,4 @@ use ccsrv_server_lock::{
     acquire_server_lock, refresh_server_lock, remove_own_server_lock, LockAcquire, ServerLock,
 };
 use ccsrv_state::ServerPaths;
+use close_gently::close_gently;
