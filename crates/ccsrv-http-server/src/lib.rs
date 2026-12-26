@@ -1,9 +1,10 @@
-//! Serves MCP requests on loopback and probes the recorded listener.
-
 mod accept_http_connections;
 mod answer_http_request;
 mod answer_mcp_delete;
 mod answer_mcp_post;
+mod http_drain_closer;
+#[cfg(test)]
+mod http_drain_closer_tests;
 mod http_listener;
 mod http_listener_stop;
 mod http_probe;
@@ -17,6 +18,7 @@ pub use accept_http_connections::accept_http_connections;
 pub use answer_http_request::answer_http_request;
 pub use answer_mcp_delete::answer_mcp_delete;
 pub use answer_mcp_post::answer_mcp_post;
+pub use ccsrv_drain::{CloseReason, Drain, DrainEnd, DrainGuard};
 pub use http_listener::HttpListener;
 pub use http_probe::HttpProbe;
 pub use http_shared::HttpShared;
