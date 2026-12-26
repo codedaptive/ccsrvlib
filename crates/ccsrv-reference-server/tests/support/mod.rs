@@ -3,7 +3,7 @@
 use ccsrv_daemon::ToolId;
 use ccsrv_ipc::LocalStream;
 use ccsrv_mcp::{http_exchange, read_http_port, HttpRequest, HttpResponse};
-use ccsrv_reference_server::{ClientHello, VERSION};
+use ccsrv_reference_server::ClientHello;
 use ccsrv_relay::reach_server;
 use serde_json::{json, Value};
 use std::fs::OpenOptions;
@@ -17,6 +17,10 @@ pub const TIMEOUT: Duration = Duration::from_secs(60);
 
 pub fn bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_ccsrv-reference-server"))
+}
+
+pub fn probe_bin() -> PathBuf {
+    PathBuf::from(env!("CARGO_BIN_EXE_ccsrv-reference-server-probe"))
 }
 
 #[derive(Clone)]
@@ -88,7 +92,7 @@ impl Drop for Server {
     }
 }
 
-pub fn reach(tool: ToolId, exe: &Path, env: &Environment) -> (BufReader<LocalStream>, Server) {
+pub fn reach(tool: ToolId, exe: &Path, version: &str, env: &Environment) -> (BufReader<LocalStream>, Server) {
     let server = Server::new(exe, tool, env);
     let child = Arc::clone(&server.child);
     let start = |paths: &ccsrv_daemon::ServerPaths| {
@@ -99,7 +103,7 @@ pub fn reach(tool: ToolId, exe: &Path, env: &Environment) -> (BufReader<LocalStr
         Ok(())
     };
     let hello = ClientHello { pid: std::process::id(), host_pid: None }.to_line(&tool);
-    let stream = reach_server(&tool, &env.state, VERSION, &hello, &|_| true, &start).unwrap();
+    let stream = reach_server(&tool, &env.state, version, &hello, &|_| true, &start).unwrap();
     stream.set_read_timeout(Some(TIMEOUT)).unwrap();
     (BufReader::new(stream), server)
 }

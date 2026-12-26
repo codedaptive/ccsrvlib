@@ -1,4 +1,4 @@
-use super::{Session, VERSION};
+use super::Session;
 use ccsrv_daemon::{Drain, ToolId};
 use ccsrv_mcp::LineHandler;
 use serde_json::{json, Value};
@@ -9,6 +9,7 @@ fn session() -> Session {
     Session {
         tool: ToolId { name: "refalpha", label: "refalpha", env_prefix: "REFALPHA" },
         pid: 41,
+        version: "9.8.7",
         state_dir: "/state/refalpha".into(),
         database: "/state/refalpha/state.db".into(),
         starts: 3,
@@ -25,7 +26,7 @@ fn handle_line_answers_each_message() {
             Some(json!({"jsonrpc": "2.0", "id": 1, "result": {
                 "protocolVersion": "2025-06-18",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "refalpha", "version": VERSION},
+                "serverInfo": {"name": "refalpha", "version": "9.8.7"},
             }})),
         ),
         (r#"{"jsonrpc":"2.0","id":"a","method":"ping"}"#, Some(json!({"jsonrpc": "2.0", "id": "a", "result": {}}))),

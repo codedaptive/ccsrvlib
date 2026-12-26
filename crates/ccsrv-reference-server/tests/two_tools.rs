@@ -2,7 +2,7 @@ mod support;
 
 use ccsrv_daemon::{ServerLock, ServerPaths};
 use ccsrv_mcp::{find_header, read_http_port};
-use ccsrv_reference_server::tool_for_name;
+use ccsrv_reference_server::{tool_for_name, VERSION};
 use ccsrv_testkit::TempDir;
 use serde_json::json;
 use support::{bin, call, http_post, reach, tool_text, Environment};
@@ -21,8 +21,8 @@ fn two_tools_share_no_state_dir_lock_port_key_backup_or_database() {
     std::fs::write(beta_dir.join("db.key"), [8u8; 32]).unwrap();
     let alpha_env = Environment { home: home.clone(), state: alpha_dir.clone(), xdg: Some(xdg.clone()), extra: vec![] };
     let beta_env = Environment { home: home.clone(), state: beta_dir.clone(), xdg: Some(xdg), extra: vec![] };
-    let (mut alpha, alpha_server) = reach(tool_for_name("refalpha").unwrap(), &bin(), &alpha_env);
-    let (mut beta, beta_server) = reach(tool_for_name("refbeta").unwrap(), &bin(), &beta_env);
+    let (mut alpha, alpha_server) = reach(tool_for_name("refalpha").unwrap(), &bin(), VERSION, &alpha_env);
+    let (mut beta, beta_server) = reach(tool_for_name("refbeta").unwrap(), &bin(), VERSION, &beta_env);
     let alpha_pid = alpha_server.pid();
     let beta_pid = beta_server.pid();
     assert_ne!(alpha_pid, beta_pid);
@@ -39,8 +39,8 @@ fn two_tools_share_no_state_dir_lock_port_key_backup_or_database() {
     ] {
         let hello = tool_text(&call(stream, 1, "tools/call", json!({"name":"hello"})));
         assert_eq!(hello["pid"], pid);
-        assert_eq!(hello["stateDir"], state.to_str().unwrap());
-        assert_eq!(hello["database"], state.join("state.db").to_str().unwrap());
+        assert_eq!(std::fs::canonicalize(hello["stateDir"].as_str().unwrap()).unwrap(), std::fs::canonicalize(state).unwrap());
+        assert_eq!(std::fs::canonicalize(hello["database"].as_str().unwrap()).unwrap(), std::fs::canonicalize(state.join("state.db")).unwrap());
         assert_eq!(hello["starts"], 1);
         let lock = ServerLock::decode(&std::fs::read_to_string(&paths.pid_file).unwrap()).unwrap();
         assert_eq!(lock.pid, pid);

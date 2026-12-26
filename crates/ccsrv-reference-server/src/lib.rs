@@ -5,6 +5,7 @@ mod client_hello_parse;
 #[cfg(test)]
 mod client_hello_parse_tests;
 mod open_tool_db;
+mod run_cli;
 mod run_relay;
 mod run_server;
 mod run_stop;
@@ -23,6 +24,7 @@ mod tool_state_dir;
 mod version;
 pub use client_hello::ClientHello;
 pub use open_tool_db::open_tool_db;
+pub use run_cli::run_cli;
 pub use run_relay::run_relay;
 pub use run_server::run_server;
 pub use run_stop::run_stop;
