@@ -1,5 +1,3 @@
-//! Arms the process signal handlers, answers a client's server/stop request and waits for a shutdown request.
-
 pub mod answer_stop_request;
 #[cfg(test)]
 mod answer_stop_request_tests;

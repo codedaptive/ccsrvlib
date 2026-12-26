@@ -1,5 +1,3 @@
-//! Reads and writes the lines of a local session (the hellos and the stop request and reply) and compares releases.
-
 mod exchange_hello;
 mod is_older_release;
 mod is_stop_reply;

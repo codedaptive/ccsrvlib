@@ -1,5 +1,3 @@
-//! Finds a compatible server or starts one and waits for its hello, and stops a running server.
-
 pub mod connect_with_hello_line;
 pub mod reach_failure;
 mod reach_failure_display;
