@@ -3,17 +3,17 @@ use std::time::Duration;
 
 use crate::{CloseReason, Drain, DrainEnd};
 
-fn before_stop() -> Vec<Duration> {
+fn before_stop() -> Vec<Option<Duration>> {
     vec![Drain::new().cancel_grace()]
 }
 
-fn after_stop() -> Vec<Duration> {
+fn after_stop() -> Vec<Option<Duration>> {
     let drain = Drain::new();
     drain.stop(Duration::ZERO, Duration::from_millis(250));
     vec![drain.cancel_grace()]
 }
 
-fn seen_by_a_closer_during_stop() -> Vec<Duration> {
+fn seen_by_a_closer_during_stop() -> Vec<Option<Duration>> {
     let drain = Drain::new();
     let seen = Arc::new(Mutex::new(Vec::new()));
     let held = Arc::new(Mutex::new(None));
@@ -36,12 +36,12 @@ fn seen_by_a_closer_during_stop() -> Vec<Duration> {
 #[test]
 fn cancel_grace_is_the_one_passed_to_stop() {
     for (row, observed, expected) in [
-        ("before stop", before_stop(), Duration::ZERO),
-        ("after stop", after_stop(), Duration::from_millis(250)),
+        ("before stop", before_stop(), None),
+        ("after stop", after_stop(), Some(Duration::from_millis(250))),
         (
             "during stop",
             seen_by_a_closer_during_stop(),
-            Duration::from_secs(40),
+            Some(Duration::from_secs(40)),
         ),
     ] {
         assert_eq!(observed, [expected], "{row}");

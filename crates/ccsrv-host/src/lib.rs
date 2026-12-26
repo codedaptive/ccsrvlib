@@ -1,5 +1,3 @@
-//! Binds a single server, serves local connections and joins its threads on shutdown.
-
 mod accept_connections;
 mod accepting;
 mod bind_first_usable_socket;
@@ -11,8 +9,11 @@ mod connection_handler;
 mod daemon_start_error;
 mod daemon_start_error_display;
 mod host_daemon;
+mod host_daemon_begin_stop;
 mod host_daemon_bind;
 mod host_daemon_clients;
+mod host_daemon_close_clients;
+mod host_daemon_finish_stop;
 mod host_daemon_stop;
 mod peer_is_dead;
 mod reap_dead_clients;

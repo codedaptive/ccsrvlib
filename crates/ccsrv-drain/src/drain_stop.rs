@@ -14,7 +14,7 @@ impl Drain {
     pub fn stop(&self, drain_limit: Duration, cancel_grace: Duration) -> DrainEnd {
         let mut ledger = lock_ignoring_poison(&self.state.ledger);
         ledger.draining = true;
-        ledger.cancel_grace = cancel_grace;
+        ledger.cancel_grace = Some(cancel_grace);
         let (idle, busy): (HashMap<_, _>, HashMap<_, _>) = take(&mut ledger.connections)
             .into_iter()
             .partition(|(_, conn)| conn.in_flight == 0);

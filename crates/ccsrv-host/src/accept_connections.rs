@@ -50,13 +50,15 @@ fn connection_closer(closing: LocalStream, drain: Drain) -> impl Fn(CloseReason)
     move |reason| match reason {
         CloseReason::Idle => close_gently(&closing, None),
         CloseReason::Limit => {}
-        CloseReason::Cut => match closing.try_clone() {
-            Ok(stream) => {
-                let grace = drain.cancel_grace();
-                std::thread::spawn(move || close_gently(&stream, Some(Instant::now() + grace)));
+        CloseReason::Cut => {
+            let deadline = drain.cancel_grace().map(|grace| Instant::now() + grace);
+            match closing.try_clone() {
+                Ok(stream) => {
+                    std::thread::spawn(move || close_gently(&stream, deadline));
+                }
+                Err(_) => close_gently(&closing, deadline),
             }
-            Err(_) => close_gently(&closing, Some(Instant::now())),
-        },
+        }
     }
 }
 
