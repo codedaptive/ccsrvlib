@@ -2,7 +2,11 @@
 name = "ccsrv-lock"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Lock facade for Code Chi tools: lock files and, on Windows, owner-only file access"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-lockfile.workspace = true

@@ -2,7 +2,11 @@
 name = "ccsrv-ipc"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Inter-process communication facade for Code Chi tools: local streams, pipe names and readiness"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-local.workspace = true

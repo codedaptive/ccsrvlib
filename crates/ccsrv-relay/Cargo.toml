@@ -2,7 +2,11 @@
 name = "ccsrv-relay"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Client relay interface for connecting to and stopping local Code Chi servers"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-link.workspace = true

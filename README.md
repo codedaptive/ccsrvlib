@@ -24,14 +24,27 @@ ccsrvlib holds that infrastructure once, as small Rust crates. A tool builds its
 
 ## Install
 
-Pin a tag (a tagged version never changes):
+For a Rust 2021 or later project, add the server library from crates.io:
 
 ```toml
 [dependencies]
-ccsrv-db = { git = "https://github.com/codedaptive/ccsrvlib", tag = "v1.0.0" }
+ccsrvlib = "1.1.2"
 ```
 
-Name each crate you use the same way. You need Rust 2021 edition or later.
+Import the parts your tool needs. These five modules re-export the stable server crates without adding any logic:
+
+```rust
+use ccsrvlib::{daemon, ipc, lock, mcp, relay};
+```
+
+The registry release includes the server components, not the database. `ccsrv-db` depends on the Git-only PersistenceKit and is available separately from the stable tag:
+
+```toml
+[dependencies]
+ccsrv-db = { git = "https://github.com/codedaptive/ccsrvlib", tag = "v1.1.2" }
+```
+
+`ccsrv-testkit` is private and used only for development. The reference server example and later development APIs are not part of 1.1.2.
 
 ## What it gives a tool
 

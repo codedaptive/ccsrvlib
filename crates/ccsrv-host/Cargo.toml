@@ -2,7 +2,11 @@
 name = "ccsrv-host"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Daemon host for Code Chi tool servers: socket binding, connection serving, client reaping and shutdown"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-hello.workspace = true

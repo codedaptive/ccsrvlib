@@ -2,7 +2,11 @@
 name = "ccsrv-mcp"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "MCP server facade for Code Chi tools: HTTP messages, HTTP listener and sessions"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-http.workspace = true

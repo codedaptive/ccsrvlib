@@ -2,7 +2,11 @@
 name = "ccsrv-daemon"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Daemon facade for Code Chi tool servers: identity, state, hello, install checks, server lock, stop, hosting and supervision"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-identity.workspace = true

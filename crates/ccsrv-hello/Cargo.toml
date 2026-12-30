@@ -2,7 +2,11 @@
 name = "ccsrv-hello"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Client and server hello exchange and release comparison for Code Chi tool servers"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-identity.workspace = true

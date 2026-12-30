@@ -2,7 +2,11 @@
 name = "ccsrv-reach"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Client connections and graceful shutdown requests for local Code Chi servers"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-hello.workspace = true

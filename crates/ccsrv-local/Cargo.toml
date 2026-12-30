@@ -2,7 +2,11 @@
 name = "ccsrv-local"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Local listener and stream types for Code Chi tool servers across Unix sockets and Windows pipes"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 ccsrv-pipes.workspace = true

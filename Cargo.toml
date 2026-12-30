@@ -4,7 +4,10 @@ members = ["crates/*"]
 resolver = "2"
 
 [workspace.package]
-version = "1.1.1"
+version = "1.1.2"
+license = "MIT"
+repository = "https://github.com/codedaptive/ccsrvlib"
+readme = "README.md"
 edition = "2021"
 publish = false
 
@@ -15,24 +18,29 @@ sha2 = "0.10"
 libc = "0.2"
 # Moot's PersistenceKit, the database every Code Chi tool opens through ccsrv-db. A tag, never a branch.
 persistence-kit = { git = "https://github.com/codedaptive/moot-system", tag = "v1.1.9" }
-ccsrv-hello = { path = "crates/ccsrv-hello" }
-ccsrv-host = { path = "crates/ccsrv-host" }
-ccsrv-http = { path = "crates/ccsrv-http" }
-ccsrv-http-server = { path = "crates/ccsrv-http-server" }
-ccsrv-identity = { path = "crates/ccsrv-identity" }
-ccsrv-install = { path = "crates/ccsrv-install" }
-ccsrv-link = { path = "crates/ccsrv-link" }
-ccsrv-local = { path = "crates/ccsrv-local" }
-ccsrv-lockfile = { path = "crates/ccsrv-lockfile" }
-ccsrv-owner-only = { path = "crates/ccsrv-owner-only" }
-ccsrv-parent = { path = "crates/ccsrv-parent" }
-ccsrv-pipes = { path = "crates/ccsrv-pipes" }
-ccsrv-process = { path = "crates/ccsrv-process" }
-ccsrv-reach = { path = "crates/ccsrv-reach" }
-ccsrv-ready = { path = "crates/ccsrv-ready" }
-ccsrv-server-lock = { path = "crates/ccsrv-server-lock" }
-ccsrv-sessions = { path = "crates/ccsrv-sessions" }
-ccsrv-state = { path = "crates/ccsrv-state" }
-ccsrv-stop = { path = "crates/ccsrv-stop" }
-ccsrv-supervise = { path = "crates/ccsrv-supervise" }
+ccsrv-hello = { path = "crates/ccsrv-hello", version = "1.1.2" }
+ccsrv-host = { path = "crates/ccsrv-host", version = "1.1.2" }
+ccsrv-http = { path = "crates/ccsrv-http", version = "1.1.2" }
+ccsrv-http-server = { path = "crates/ccsrv-http-server", version = "1.1.2" }
+ccsrv-identity = { path = "crates/ccsrv-identity", version = "1.1.2" }
+ccsrv-install = { path = "crates/ccsrv-install", version = "1.1.2" }
+ccsrv-link = { path = "crates/ccsrv-link", version = "1.1.2" }
+ccsrv-local = { path = "crates/ccsrv-local", version = "1.1.2" }
+ccsrv-lockfile = { path = "crates/ccsrv-lockfile", version = "1.1.2" }
+ccsrv-owner-only = { path = "crates/ccsrv-owner-only", version = "1.1.2" }
+ccsrv-parent = { path = "crates/ccsrv-parent", version = "1.1.2" }
+ccsrv-pipes = { path = "crates/ccsrv-pipes", version = "1.1.2" }
+ccsrv-process = { path = "crates/ccsrv-process", version = "1.1.2" }
+ccsrv-reach = { path = "crates/ccsrv-reach", version = "1.1.2" }
+ccsrv-ready = { path = "crates/ccsrv-ready", version = "1.1.2" }
+ccsrv-server-lock = { path = "crates/ccsrv-server-lock", version = "1.1.2" }
+ccsrv-sessions = { path = "crates/ccsrv-sessions", version = "1.1.2" }
+ccsrv-state = { path = "crates/ccsrv-state", version = "1.1.2" }
+ccsrv-stop = { path = "crates/ccsrv-stop", version = "1.1.2" }
+ccsrv-supervise = { path = "crates/ccsrv-supervise", version = "1.1.2" }
 ccsrv-testkit = { path = "crates/ccsrv-testkit" }
+ccsrv-daemon = { path = "crates/ccsrv-daemon", version = "1.1.2" }
+ccsrv-ipc = { path = "crates/ccsrv-ipc", version = "1.1.2" }
+ccsrv-lock = { path = "crates/ccsrv-lock", version = "1.1.2" }
+ccsrv-mcp = { path = "crates/ccsrv-mcp", version = "1.1.2" }
+ccsrv-relay = { path = "crates/ccsrv-relay", version = "1.1.2" }

@@ -1,0 +1,16 @@
+[package]
+name = "ccsrvlib"
+description = "The server libraries of a Code Chi tool behind one crate: daemon, IPC, lock, MCP and relay."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+publish = true
+
+[dependencies]
+ccsrv-daemon.workspace = true
+ccsrv-ipc.workspace = true
+ccsrv-lock.workspace = true
+ccsrv-mcp.workspace = true
+ccsrv-relay.workspace = true

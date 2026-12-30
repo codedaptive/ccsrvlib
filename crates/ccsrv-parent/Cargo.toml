@@ -2,7 +2,11 @@
 name = "ccsrv-parent"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Parent process monitoring for Code Chi servers"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-process.workspace = true

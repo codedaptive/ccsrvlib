@@ -2,7 +2,11 @@
 name = "ccsrv-supervise"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Process supervision for Code Chi servers"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-identity.workspace = true

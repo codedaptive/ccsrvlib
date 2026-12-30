@@ -2,7 +2,11 @@
 name = "ccsrv-pipes"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Windows named pipe transport for Code Chi servers"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 sha2.workspace = true

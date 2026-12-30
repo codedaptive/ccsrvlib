@@ -2,7 +2,11 @@
 name = "ccsrv-server-lock"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Single-instance locking and stale lock recovery for Code Chi servers"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-lockfile.workspace = true

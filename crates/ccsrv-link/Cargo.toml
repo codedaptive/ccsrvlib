@@ -2,7 +2,11 @@
 name = "ccsrv-link"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Proxy link from a Code Chi tool client to its daemon, with reconnection and offline handling"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-identity.workspace = true

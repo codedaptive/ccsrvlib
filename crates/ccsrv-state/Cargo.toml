@@ -2,7 +2,11 @@
 name = "ccsrv-state"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Per-tool runtime state and local endpoint paths for Code Chi servers"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-identity.workspace = true

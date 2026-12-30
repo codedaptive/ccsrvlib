@@ -2,7 +2,11 @@
 name = "ccsrv-install"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Detection of a replaced or changed executable for running Code Chi tool servers"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-identity.workspace = true

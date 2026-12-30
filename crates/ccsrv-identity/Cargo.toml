@@ -2,4 +2,8 @@
 name = "ccsrv-identity"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Tool identity for Code Chi servers: per-tool environment names, client keys, headers and log prefixes"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true

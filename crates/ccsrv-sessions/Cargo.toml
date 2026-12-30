@@ -2,7 +2,11 @@
 name = "ccsrv-sessions"
 version.workspace = true
 edition.workspace = true
-publish.workspace = true
+publish = true
+description = "Client session management for Code Chi servers"
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
 
 [dependencies]
 ccsrv-ready.workspace = true
