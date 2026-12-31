@@ -38,19 +38,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ahash"
-version = "0.8.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3019c0b8d883a8a17df3129e417ef463c087807d245e8881a31d583dee1c0519"
-dependencies = [
- "cfg-if",
- "getrandom 0.4.3",
- "once_cell",
- "version_check",
- "zerocopy",
-]
-
-[[package]]
 name = "android_system_properties"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -136,8 +123,9 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-daemon"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
+ "ccsrv-drain",
  "ccsrv-hello",
  "ccsrv-host",
  "ccsrv-identity",
@@ -150,17 +138,24 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-db"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-testkit",
+ "ccstorlib",
  "libc",
- "persistence-kit",
  "windows-sys",
 ]
 
 [[package]]
+name = "ccsrv-drain"
+version = "1.2.0"
+dependencies = [
+ "ccsrv-ready",
+]
+
+[[package]]
 name = "ccsrv-hello"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-identity",
  "ccsrv-local",
@@ -169,8 +164,9 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-host"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
+ "ccsrv-drain",
  "ccsrv-hello",
  "ccsrv-identity",
  "ccsrv-local",
@@ -184,15 +180,16 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-http"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-testkit",
 ]
 
 [[package]]
 name = "ccsrv-http-server"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
+ "ccsrv-drain",
  "ccsrv-http",
  "ccsrv-identity",
  "ccsrv-ready",
@@ -203,11 +200,11 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-identity"
-version = "1.1.2"
+version = "1.2.0"
 
 [[package]]
 name = "ccsrv-install"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-identity",
  "ccsrv-testkit",
@@ -216,7 +213,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-ipc"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-local",
  "ccsrv-pipes",
@@ -225,7 +222,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-link"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-identity",
  "ccsrv-local",
@@ -235,14 +232,14 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-local"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-pipes",
 ]
 
 [[package]]
 name = "ccsrv-lock"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-lockfile",
  "ccsrv-owner-only",
@@ -250,7 +247,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-lockfile"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-owner-only",
  "ccsrv-process",
@@ -259,7 +256,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-mcp"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-http",
  "ccsrv-http-server",
@@ -268,7 +265,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-owner-only"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-testkit",
  "windows-sys",
@@ -276,14 +273,14 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-parent"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-process",
 ]
 
 [[package]]
 name = "ccsrv-pipes"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-owner-only",
  "ccsrv-ready",
@@ -293,7 +290,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-process"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-testkit",
  "libc",
@@ -302,11 +299,12 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-reach"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-hello",
  "ccsrv-identity",
  "ccsrv-local",
+ "ccsrv-process",
  "ccsrv-server-lock",
  "ccsrv-state",
  "ccsrv-testkit",
@@ -315,7 +313,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-ready"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "libc",
  "windows-sys",
@@ -323,7 +321,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-relay"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-link",
  "ccsrv-parent",
@@ -332,7 +330,7 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-server-lock"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-lockfile",
  "ccsrv-process",
@@ -343,14 +341,15 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-sessions"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-ready",
+ "getrandom 0.4.3",
 ]
 
 [[package]]
 name = "ccsrv-state"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-identity",
  "ccsrv-owner-only",
@@ -362,14 +361,15 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-stop"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
+ "ccsrv-hello",
  "libc",
 ]
 
 [[package]]
 name = "ccsrv-supervise"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-identity",
  "libc",
@@ -377,11 +377,11 @@ dependencies = [
 
 [[package]]
 name = "ccsrv-testkit"
-version = "1.1.2"
+version = "1.2.0"
 
 [[package]]
 name = "ccsrvlib"
-version = "1.1.2"
+version = "1.2.0"
 dependencies = [
  "ccsrv-daemon",
  "ccsrv-ipc",
@@ -389,6 +389,69 @@ dependencies = [
  "ccsrv-mcp",
  "ccsrv-relay",
 ]
+
+[[package]]
+name = "ccstorlib"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3fa28922e0506bfa21f580f0e06678d1cd24ed2c616cd1361bbf6de576955578"
+dependencies = [
+ "ccstorlib-estate-encryption",
+ "ccstorlib-persistence-kit",
+]
+
+[[package]]
+name = "ccstorlib-estate-encryption"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "980747fd5c106943e8d662634ffbf342d197bba95c40294e161d92d057fec058"
+dependencies = [
+ "ccstorlib-sqlcipher",
+ "rusqlite",
+]
+
+[[package]]
+name = "ccstorlib-intellectus-lib"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e1961a282b78329fde56720c1fa739d2fad9f21e063ab95232b72cab5175f94f"
+
+[[package]]
+name = "ccstorlib-persistence-kit"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4523505145a9bcddcda27704ae75f2e099a44eeec334eba65dd05aa03e3d2ce5"
+dependencies = [
+ "aes-gcm",
+ "ccstorlib-estate-encryption",
+ "ccstorlib-intellectus-lib",
+ "ccstorlib-sqlcipher",
+ "ccstorlib-substrate-types",
+ "chrono",
+ "libc",
+ "native-tls",
+ "postgres",
+ "postgres-native-tls",
+ "rusqlite",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
+name = "ccstorlib-sqlcipher"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d1273eabd1d3b870f822a5e6a3cb9951b59c5a795d5c33da7254d073e5b8a39b"
+dependencies = [
+ "cc",
+ "openssl-sys",
+]
+
+[[package]]
+name = "ccstorlib-substrate-types"
+version = "1.0.0-skeleton"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "655347d53b48cab977f939a3de18159d4c4b446ab92b89a6c79e5ecf4cac5999"
 
 [[package]]
 name = "cfg-if"
@@ -553,15 +616,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "estate-encryption"
-version = "0.1.0"
-source = "git+https://github.com/codedaptive/moot-system?tag=v1.1.9#b130a2b44d4d492eeb189b7f1415c9bedfbeba55"
-dependencies = [
- "rusqlite",
- "sqlcipher",
-]
-
-[[package]]
 name = "fallible-iterator"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -681,11 +735,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099"
 dependencies = [
  "cfg-if",
- "js-sys",
  "libc",
  "r-efi",
  "rand_core 0.10.1",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -700,26 +752,20 @@ dependencies = [
 
 [[package]]
 name = "hashbrown"
-version = "0.14.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5274423e17b7c9fc20b6e7e208532f9b19825d82dfd615708b70edd83df41f1"
-dependencies = [
- "ahash",
-]
-
-[[package]]
-name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
+dependencies = [
+ "foldhash",
+]
 
 [[package]]
 name = "hashlink"
-version = "0.9.1"
+version = "0.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6ba4ff7128dee98c7dc9794b6a411377e1404dba1c97deb8d1a55297bd25d8af"
+checksum = "8fe4badf6aa94b0c8888a01da97c6c5b5757556ca683880f3bc77ff3ca3d2aae"
 dependencies = [
- "hashbrown 0.14.5",
+ "hashbrown",
 ]
 
 [[package]]
@@ -771,7 +817,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
 dependencies = [
  "equivalent",
- "hashbrown 0.17.2",
+ "hashbrown",
 ]
 
 [[package]]
@@ -782,11 +828,6 @@ checksum = "879f10e63c20629ecabbb64a8010319738c66a5cd0c29b02d63d272b03751d01"
 dependencies = [
  "generic-array",
 ]
-
-[[package]]
-name = "intellectus-lib"
-version = "0.1.0"
-source = "git+https://github.com/codedaptive/moot-core?tag=v1.1.9#2fbefc04fe270c41b33640dea40355afe4a20ed1"
 
 [[package]]
 name = "itoa"
@@ -822,9 +863,9 @@ dependencies = [
 
 [[package]]
 name = "libsqlite3-sys"
-version = "0.28.0"
+version = "0.41.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0c10584274047cb335c23d3e61bcef8e323adae7c5c8c760540f73610177fc3f"
+checksum = "7afda52a0fe64b054cb7027592478e1121f85e3a81cb767e9920eeb4578572aa"
 dependencies = [
  "pkg-config",
  "vcpkg",
@@ -1017,25 +1058,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
-name = "persistence-kit"
-version = "0.1.0"
-source = "git+https://github.com/codedaptive/moot-system?tag=v1.1.9#b130a2b44d4d492eeb189b7f1415c9bedfbeba55"
-dependencies = [
- "aes-gcm",
- "chrono",
- "estate-encryption",
- "intellectus-lib",
- "libc",
- "native-tls",
- "postgres",
- "postgres-native-tls",
- "rusqlite",
- "sqlcipher",
- "substrate-types",
- "uuid",
-]
-
-[[package]]
 name = "phf"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1196,9 +1218,9 @@ dependencies = [
 
 [[package]]
 name = "rusqlite"
-version = "0.31.0"
+version = "0.44.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b838eba278d213a8beaf485bd313fd580ca4505a00d5871caeb1457c55322cae"
+checksum = "18c59678a9392184cbb205d0b162dd5a96950101ed44679c7afbe676dd6e2cb9"
 dependencies = [
  "bitflags",
  "fallible-iterator 0.3.0",
@@ -1367,15 +1389,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sqlcipher"
-version = "0.1.0"
-source = "git+https://github.com/codedaptive/moot-system?tag=v1.1.9#b130a2b44d4d492eeb189b7f1415c9bedfbeba55"
-dependencies = [
- "cc",
- "openssl-sys",
-]
-
-[[package]]
 name = "stringprep"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1385,11 +1398,6 @@ dependencies = [
  "unicode-normalization",
  "unicode-properties",
 ]
-
-[[package]]
-name = "substrate-types"
-version = "1.0.0-skeleton"
-source = "git+https://github.com/codedaptive/moot-core?tag=v1.1.9#2fbefc04fe270c41b33640dea40355afe4a20ed1"
 
 [[package]]
 name = "subtle"
@@ -1741,26 +1749,6 @@ name = "wit-bindgen"
 version = "0.57.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
-
-[[package]]
-name = "zerocopy"
-version = "0.8.66"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cba8a86aee14fc8cc6c208af60854b3d4ab7185a9a369a12c648faa2716ff42a"
-dependencies = [
- "zerocopy-derive",
-]
-
-[[package]]
-name = "zerocopy-derive"
-version = "0.8.66"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f89bca3b96ceb3cfcb4572790402f977442270d252b9a8504ebc258760c55f94"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
 
 [[package]]
 name = "zmij"

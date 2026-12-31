@@ -2,5 +2,5 @@ Code Chi server library (ccsrvlib)
 
 The Code Chi server library is distributed under the MIT License; see LICENSE.
 
-ccsrv-db opens databases through PersistenceKit from the moot SDK (MIT), fetched by Cargo at a pinned tag.
+ccsrv-db uses PersistenceKit through ccstorlib, the public Rust SDK distribution for MOOTx01. See ccstorlib’s own license and notices.
 Other third-party crates are fetched by Cargo under their own licenses, listed in Cargo.lock.

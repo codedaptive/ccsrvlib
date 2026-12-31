@@ -1,7 +1,7 @@
 //! `Db::schema_version`.
 
 use super::{Db, DbError};
-use persistence_kit::Storage;
+use ccstorlib::persistence_kit::Storage;
 
 impl Db {
     /// The schema version the database records for this schema's kit id (0 for a new database).

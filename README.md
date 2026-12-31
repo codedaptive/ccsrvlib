@@ -28,7 +28,7 @@ For a Rust 2021 or later project, add the server library from crates.io:
 
 ```toml
 [dependencies]
-ccsrvlib = "1.1.2"
+ccsrvlib = "1.2.0"
 ```
 
 Import the parts your tool needs. These five modules re-export the stable server crates without adding any logic:
@@ -37,14 +37,9 @@ Import the parts your tool needs. These five modules re-export the stable server
 use ccsrvlib::{daemon, ipc, lock, mcp, relay};
 ```
 
-The registry release includes the server components, not the database. `ccsrv-db` depends on the Git-only PersistenceKit and is available separately from the stable tag:
+For database access, add `ccsrv-db = "1.2.0"` separately. It uses the public ccstorlib runtime. A write open can initialize a fresh store. It refuses incompatible schemas without upgrading them.
 
-```toml
-[dependencies]
-ccsrv-db = { git = "https://github.com/codedaptive/ccsrvlib", tag = "v1.1.2" }
-```
-
-`ccsrv-testkit` is private and used only for development. The reference server example and later development APIs are not part of 1.1.2.
+`ccsrv-testkit` is private and used only for development.
 
 ## What it gives a tool
 
@@ -52,10 +47,7 @@ ccsrv-db = { git = "https://github.com/codedaptive/ccsrvlib", tag = "v1.1.2" }
 - **Starting on demand.** A tool's command or relay that finds no server running starts one and waits for it. Only if the start fails does it report the cause and the exact command to start it.
 - **Upgrades drain.** The new binary is put in place by rename. The running server finishes its in-flight requests and then restarts.
 - **Version handshake.** An incompatible client and server refuse each other, and the refusal names the one to upgrade and the command that upgrades it.
-- **A database opened one way.** `ccsrv-db` opens through the moot SDK's PersistenceKit, always in the same order:
-  1. it sets a busy timeout;
-  2. it checks that write-ahead logging is on;
-  3. it opens, checks the schema version and migrates in one immediate transaction, and refuses a newer schema.
+- **Database access in 1.2.0.** A write open initializes a fresh store; ordinary opens refuse older or newer schema versions without automatically upgrading the database.
 
   Every write is an immediate transaction, every database error reaches the caller, and there is a read-only snapshot open that never creates a database.
 
@@ -110,6 +102,6 @@ Code Chi server library (ccsrvlib)
 
 The Code Chi server library is distributed under the MIT License; see LICENSE.
 
-ccsrv-db opens databases through PersistenceKit from the moot SDK (MIT), fetched by Cargo at a pinned tag.
+ccsrv-db uses PersistenceKit through ccstorlib, the public Rust SDK distribution for MOOTx01. See ccstorlib’s own license and notices.
 Other third-party crates are fetched by Cargo under their own licenses, listed in Cargo.lock.
 ```

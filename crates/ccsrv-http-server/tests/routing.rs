@@ -34,6 +34,7 @@ fn server() -> HttpShared<App> {
         app: Arc::new(App),
         sessions: Default::default(),
         server_pid: 4242,
+        drain: Default::default(),
     }
 }
 
@@ -122,7 +123,7 @@ fn a_bad_port_record_disables_http_and_explains_the_socket_fallback() {
     let file = tmp.join("http-port");
     std::fs::write(&file, "bad").unwrap();
     let mut log = Vec::new();
-    let listener = start_http_listener(&TOOL, &file, Arc::new(App), Default::default(), &mut log);
+    let listener = start_http_listener(&TOOL, &file, Arc::new(App), Default::default(), Default::default(), &mut log);
     assert!(listener.is_none());
     assert!(String::from_utf8(log)
         .unwrap()

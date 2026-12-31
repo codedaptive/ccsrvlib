@@ -14,3 +14,5 @@ pub use lock_acquire::LockAcquire;
 pub use refresh_server_lock::refresh_server_lock;
 pub use remove_own_server_lock::remove_own_server_lock;
 pub use server_lock::ServerLock;
+#[cfg(test)]
+mod server_lock_decode_tests;

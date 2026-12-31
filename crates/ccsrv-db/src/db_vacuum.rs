@@ -2,7 +2,7 @@
 
 use super::db_write::from_kit;
 use super::{Db, DbError};
-use persistence_kit::{Storage, StorageError};
+use ccstorlib::persistence_kit::{Storage, StorageError};
 
 impl Db {
     /// Gives the space of deleted rows back to the disk: checkpoints the write-ahead log (TRUNCATE), runs VACUUM,

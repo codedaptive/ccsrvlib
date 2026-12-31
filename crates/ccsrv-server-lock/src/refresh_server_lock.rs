@@ -2,7 +2,6 @@
 
 use super::ServerLock;
 use ::ccsrv_lockfile::write_exclusive_temp;
-use std::io::ErrorKind;
 use std::path::Path;
 
 /// Replaces the record in `pid_file` with `lock` (which names the socket actually bound) only while the file
@@ -18,8 +17,7 @@ pub fn refresh_server_lock(
     let tmp = write_exclusive_temp(pid_file, &lock.encode())?;
     let replaced = match std::fs::read_to_string(pid_file) {
         Ok(current) if current == initial => std::fs::rename(&tmp, pid_file),
-        Ok(_) => Err(std::io::Error::new(
-            ErrorKind::Other,
+        Ok(_) => Err(std::io::Error::other(
             "Lost server lock ownership after binding.",
         )),
         Err(e) => Err(e),

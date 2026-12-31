@@ -1,13 +1,13 @@
 name: Publish stable server crates
 on:
   push:
-    tags: ['v1.1.2']
+    tags: ['v1.2.0']
 permissions:
   contents: read
 concurrency: ccsrvlib-stable-publication
 jobs:
   publish:
-    if: github.repository == 'codedaptive/ccsrvlib' && github.ref == 'refs/tags/v1.1.2' && github.event.created && !github.event.deleted
+    if: github.repository == 'codedaptive/ccsrvlib' && github.ref == 'refs/tags/v1.2.0' && github.event.created && !github.event.deleted
     environment: release
     runs-on: ubuntu-22.04
     steps:
@@ -22,16 +22,16 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
-          test "$(git rev-parse 'refs/tags/v1.1.2^{commit}')" = "$GITHUB_SHA"
+          test "$(git rev-parse 'refs/tags/v1.2.0^{commit}')" = "$GITHUB_SHA"
           git merge-base --is-ancestor 7d24e0ae5d64e525775b8a5f71eff3baaa4e8bc5 HEAD
           cargo metadata --locked --no-deps --format-version 1 > "$RUNNER_TEMP/workspace.json"
-          cargo package --workspace --exclude ccsrv-db --exclude ccsrv-testkit --locked
+          cargo package --workspace --exclude ccsrv-testkit --locked
       - name: Compare independently packaged archives before publication
         run: |
-          cargo package --workspace --exclude ccsrv-db --exclude ccsrv-testkit --locked --no-verify --target-dir "$RUNNER_TEMP/repack"
+          cargo package --workspace --exclude ccsrv-testkit --locked --no-verify --target-dir "$RUNNER_TEMP/repack"
           cd target/package
           sha256sum -- *.crate > "$RUNNER_TEMP/archives.sha256"
-          test "$(wc -l < "$RUNNER_TEMP/archives.sha256")" -eq 26
+          test "$(wc -l < "$RUNNER_TEMP/archives.sha256")" -eq 28
           cd "$RUNNER_TEMP/repack/package"
           sha256sum --check "$RUNNER_TEMP/archives.sha256"
       - name: Publish verified packages in dependency order
@@ -47,7 +47,7 @@ jobs:
           version = os.environ['GITHUB_REF_NAME'][1:]
           workspace = json.loads((pathlib.Path(os.environ['RUNNER_TEMP']) / 'workspace.json').read_text())
           expected = {'ccsrvlib'} | {'ccsrv-' + suffix for suffix in (
-              'daemon hello host http http-server identity install ipc link local lock lockfile mcp '
+              'daemon db drain hello host http http-server identity install ipc link local lock lockfile mcp '
               'owner-only parent pipes process reach ready relay server-lock sessions state stop supervise'
           ).split()}
           packages = {p['name']: p for p in workspace['packages'] if p['publish'] != []}
@@ -102,6 +102,7 @@ jobs:
                   'failed to get a 200 OK response, got 429 Too Many Requests',
               }
 
+          graph['ccsrvlib'].update(expected - {'ccsrvlib'})
           order = list(graphlib.TopologicalSorter(graph).static_order())
           if order[-1] != 'ccsrvlib':
               raise SystemExit('Unexpected dependency order')

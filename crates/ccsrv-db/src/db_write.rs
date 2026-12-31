@@ -1,7 +1,7 @@
 //! `Db::write`.
 
 use super::{Db, DbError};
-use persistence_kit::{IsolationLevel, RowStore, Storage};
+use ccstorlib::persistence_kit::{IsolationLevel, RowStore, Storage};
 
 impl Db {
     /// Runs `block` in one immediate transaction (`BEGIN IMMEDIATE`: the write lock is taken first, so no write
@@ -23,7 +23,7 @@ impl Db {
             let failed = result.is_err();
             answer = Some(result);
             if failed {
-                return Err(persistence_kit::StorageError::BackendError { underlying: "rolled back".into() });
+                return Err(ccstorlib::persistence_kit::StorageError::BackendError { underlying: "rolled back".into() });
             }
             Ok(())
         });
@@ -36,12 +36,11 @@ impl Db {
     }
 }
 
-fn to_kit(e: DbError) -> persistence_kit::StorageError {
-    persistence_kit::StorageError::BackendError { underlying: e.to_string() }
+fn to_kit(e: DbError) -> ccstorlib::persistence_kit::StorageError {
+    ccstorlib::persistence_kit::StorageError::BackendError { underlying: e.to_string() }
 }
 
-/// A kit error as a `DbError`: busy when SQLite said so.
-pub(crate) fn from_kit(e: persistence_kit::StorageError) -> DbError {
+pub(crate) fn from_kit(e: ccstorlib::persistence_kit::StorageError) -> DbError {
     let text = e.to_string();
     if text.contains("database is locked") || text.contains("busy") {
         DbError::Busy(text)

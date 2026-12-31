@@ -1,7 +1,7 @@
 use super::db_write::from_kit;
 use super::missing_tables_rows::MissingTablesRows;
 use super::{Db, DbError};
-use persistence_kit::{RowStore, Storage, StorageError};
+use ccstorlib::persistence_kit::{RowStore, Storage, StorageError};
 
 impl Db {
     /// Runs `block` with the database's rows for reading. Declared tables absent at a `ReadOnly` open read as empty.

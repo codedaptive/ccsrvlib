@@ -1,4 +1,4 @@
-use persistence_kit::{OrderClause, RowHandle, RowStore, StoragePredicate, StorageResult, StorageRow, TypedValue};
+use ccstorlib::persistence_kit::{OrderClause, RowHandle, RowStore, StoragePredicate, StorageResult, StorageRow, TypedValue};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 

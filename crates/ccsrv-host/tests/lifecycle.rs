@@ -9,7 +9,32 @@ use ccsrv_identity::ToolId;
 use ccsrv_state::ServerPaths;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
-use support::EchoHandler;
+use support::{parse_test_hello, TestPeers};
+
+struct EchoHandler;
+
+impl ccsrv_host::ConnectionHandler for EchoHandler {
+    type Peers = TestPeers;
+
+    fn parse_hello(&self, line: &str) -> Option<TestPeers> {
+        parse_test_hello(line)
+    }
+
+    fn serve(
+        &self,
+        _peers: Option<&TestPeers>,
+        _heard: bool,
+        mut input: Box<dyn std::io::BufRead + Send>,
+        mut output: ccsrv_local::LocalStream,
+    ) -> std::io::Result<()> {
+        let mut line = String::new();
+        while input.read_line(&mut line)? > 0 {
+            output.write_all(line.as_bytes())?;
+            line.clear();
+        }
+        Ok(())
+    }
+}
 
 const TOOL: ToolId = ToolId {
     name: "ccting",
@@ -25,9 +50,13 @@ fn a_session_receives_the_peers_and_only_the_lines_after_the_hello() {
         .unwrap();
     client.shutdown(std::net::Shutdown::Write).unwrap();
     let seen = std::cell::Cell::new(None);
-    serve_connection(stream, &EchoHandler, "server hello", &|peers| {
-        seen.set(peers.map(|p| p.pid))
-    })
+    serve_connection(
+        stream,
+        &EchoHandler,
+        "server hello",
+        &|peers| seen.set(peers.map(|p| p.pid)),
+        false,
+    )
     .unwrap();
     assert_eq!(seen.get(), Some(17));
     let lines = BufReader::new(client)
@@ -67,7 +96,7 @@ fn a_failed_bind_releases_the_lock_and_a_fallback_is_published() {
     let fallback = tmp.join("b.sock");
     paths.sockets.push(fallback.clone());
     let result = HostDaemon::<EchoHandler>::bind(&TOOL, &paths, "1", 1);
-    let server = result.unwrap().serve(std::sync::Arc::new(EchoHandler));
+    let server = result.unwrap().serve(std::sync::Arc::new(EchoHandler), ccsrv_host::Drain::new());
     let record = ServerLock::decode(&std::fs::read_to_string(&paths.pid_file).unwrap()).unwrap();
     assert_eq!(record.socket_path, fallback.to_str().unwrap());
     assert_eq!(fallback.metadata().unwrap().permissions().mode() & 0o777, 0o600);
@@ -85,7 +114,7 @@ fn a_failed_bind_releases_the_lock_and_a_fallback_is_published() {
     assert_eq!(hello.pid, record.pid);
     assert_eq!(lines.next().unwrap().unwrap(), "ping");
     std::fs::remove_file(fallback).unwrap();
-    server.stop();
+    server.stop(std::time::Duration::from_secs(3));
     assert!(!paths.pid_file.exists());
 }
 

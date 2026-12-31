@@ -9,6 +9,7 @@ repository.workspace = true
 readme.workspace = true
 
 [dependencies]
+ccsrv-drain.workspace = true
 ccsrv-hello.workspace = true
 ccsrv-identity.workspace = true
 ccsrv-local.workspace = true

@@ -11,6 +11,7 @@ mod local_stream_connect;
 mod local_stream_ref_read;
 mod local_stream_ref_write;
 mod local_stream_shutdown;
+mod local_stream_wait_for_peer_read;
 mod new_event;
 mod os_error_is;
 mod overlapped_io;

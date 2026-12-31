@@ -1,6 +1,6 @@
 //! Reading typed values out of rows.
 
-use persistence_kit::{StorageRow, TypedValue};
+use ccstorlib::persistence_kit::{StorageRow, TypedValue};
 
 /// The text in `column` of `row`, or "" when absent or not text.
 pub fn text_of(row: &StorageRow, column: &str) -> String {

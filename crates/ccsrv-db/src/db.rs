@@ -1,4 +1,4 @@
-use persistence_kit::{SchemaDeclaration, SqliteStorage};
+use ccstorlib::persistence_kit::{SchemaDeclaration, SqliteStorage};
 use std::path::PathBuf;
 
 /// One open database file and the schema it was opened with (`Db::open`). Every write goes through `Db::write`,
