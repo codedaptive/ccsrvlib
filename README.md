@@ -1,4 +1,4 @@
-<img src="docs/assets/ccsrvlib-hero.png" alt="Code Chi ccsrvlib. Local servers and storage." width="100%">
+<img src="docs/assets/ccsrvlib-hero.png" alt="Code Chi ccsrvlib. Share a local server." width="100%">
 
 <div align="center">
 
