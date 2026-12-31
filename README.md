@@ -4,19 +4,13 @@
 
 # Code Chi server library (ccsrvlib)
 
-### The parts a Code Chi tool's server and database are built from. No tool's logic.
+### Local servers and storage for Rust developer tools
 
 </div>
 
-A developer tool that runs beside coding agents ends up needing the same infrastructure as every other one:
+`ccsrvlib` lets a command-line tool and coding agents share a local server. It provides server discovery, version checks, local communication and Model Context Protocol (MCP) support. Your tool supplies the request handlers and decides when to start or replace the server.
 
-- one server per user per machine;
-- starting that server on demand, and upgrading it without cutting off a request in flight;
-- a local socket with a version handshake;
-- an MCP endpoint, and a stdio relay for harnesses that cannot speak HTTP;
-- a database opened the same safe way every time.
-
-ccsrvlib holds that infrastructure once, as small Rust crates. A tool builds its own server from the crates it needs and keeps all of its own logic in its own code. A tool that only needs a database depends on `ccsrv-db` alone.
+Each tool runs independently, with its own state directory and optional database. A tool that only needs storage can use `ccsrv-db` without the server library.
 
 [![release](https://img.shields.io/github/v/tag/codedaptive/ccsrvlib?label=release&color=success)](https://github.com/codedaptive/ccsrvlib/tags)
 ![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-blue)
@@ -24,42 +18,68 @@ ccsrvlib holds that infrastructure once, as small Rust crates. A tool builds its
 
 ## Install
 
-For a Rust 2021 or later project, add the server library from crates.io:
+From your Rust project, add the [server library](https://crates.io/crates/ccsrvlib):
 
-```toml
-[dependencies]
-ccsrvlib = "1.2.0"
+```sh
+cargo add ccsrvlib
 ```
 
-Import the parts your tool needs. These five modules re-export the stable server crates without adding any logic:
+For local storage, add the [database library](https://crates.io/crates/ccsrv-db) separately:
+
+```sh
+cargo add ccsrv-db
+```
+
+## Server modules
+
+Import the modules your tool needs from `ccsrvlib`:
 
 ```rust
 use ccsrvlib::{daemon, ipc, lock, mcp, relay};
 ```
 
-For database access, add `ccsrv-db = "1.2.0"` separately. It uses the public ccstorlib runtime. A write open can initialize a fresh store. It refuses incompatible schemas without upgrading them.
+| Module | Use it to |
+| --- | --- |
+| `daemon` | Host the server, manage its state directory and drain requests during shutdown. |
+| `ipc` | Communicate over local sockets or named pipes. |
+| `lock` | Coordinate access to shared resources. |
+| `mcp` | Register tools and handle MCP sessions over HTTP. |
+| `relay` | Find a server, connect to it and relay messages for clients that use standard input and output. |
 
-`ccsrv-testkit` is private and used only for development.
+## How a client reaches the server
 
-## What it gives a tool
+A command or relay looks in the tool's per-user state directory for a running server. A lock prevents competing launches from taking ownership of the same directory. The client checks the server's version before sending requests.
 
-- **One per machine.** A tool's server runs once per user per machine. A second start finds the first one instead of racing it.
-- **Starting on demand.** A tool's command or relay that finds no server running starts one and waits for it. Only if the start fails does it report the cause and the exact command to start it.
-- **Upgrades drain.** The new binary is put in place by rename. The running server finishes its in-flight requests and then restarts.
-- **Version handshake.** An incompatible client and server refuse each other, and the refusal names the one to upgrade and the command that upgrades it.
-- **Database access in 1.2.0.** A write open initializes a fresh store; ordinary opens refuse older or newer schema versions without automatically upgrading the database.
+If no server answers, the library can call your tool's startup function and wait for a connection. If an older server answers, your tool decides whether to replace it. A version mismatch that cannot be resolved is reported to the caller.
 
-  Every write is an immediate transaction, every database error reaches the caller, and there is a read-only snapshot open that never creates a database.
+During shutdown, the server can give active requests time to finish. If the drain deadline expires, cancellation begins. Connections still active after the grace period are closed.
 
-Tools never read each other's databases. A tool that needs another tool's knowledge asks through that tool's command or MCP server, so each tool keeps working when another is missing.
+## Local storage
+
+`ccsrv-db` uses PersistenceKit through `ccstorlib`. Choose a path on a local filesystem and supply the schema your tool expects.
+
+- **Write** can initialize a new database. Writes run in immediate transactions.
+- **Read-only** opens an existing database without creating one.
+- **Schema compatibility** is checked on open. The library refuses older or newer schemas rather than migrating them automatically.
+
+To use another tool's data, call its command or MCP server instead of opening its database.
 
 ## Documentation
 
-- [docs/spec/SPEC-ccsrvlib.md](docs/spec/SPEC-ccsrvlib.md): the specification. It covers what each crate holds and what every tool gets.
+- [Server API](https://docs.rs/ccsrvlib/) and [database API](https://docs.rs/ccsrv-db/)
+- [Library specification](docs/spec/SPEC-ccsrvlib.md)
 
 ## The Code Chi family
 
-ccsrvlib is shared by the Code Chi tools: Ting (code intelligence), Jin (tests by level), Tao (change rules), Wuji (landing) and Xiu (edits). Its sibling, [ccvcslib](https://github.com/codedaptive/ccvcslib), answers every git question those tools ask.
+| Product | Role |
+| --- | --- |
+| Ting | Code intelligence |
+| Jin | Test selection by level |
+| Tao | Rules for code changes |
+| Wuji | Landing changes |
+| Xiu | Editing code |
+| [ccvcslib](https://github.com/codedaptive/ccvcslib) | Shared Git operations |
+| [ccsrvlib](https://github.com/codedaptive/ccsrvlib) | Local servers and storage |
 
 ## Contributing
 
