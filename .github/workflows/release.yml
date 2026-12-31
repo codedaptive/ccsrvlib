@@ -36,9 +36,11 @@ jobs:
           sha256sum --check "$RUNNER_TEMP/archives.sha256"
       - name: Publish verified packages in dependency order
         env:
+          CARGO_TERM_COLOR: never
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_MASTER_TOKEN }}
         run: |
           python3 -I - <<'PY'
+          import email.utils, math, re
           import graphlib, hashlib, json, os, pathlib, subprocess, time, urllib.error, urllib.request
 
           token = os.environ.pop('CARGO_REGISTRY_TOKEN')
@@ -102,6 +104,13 @@ jobs:
                   'failed to get a 200 OK response, got 429 Too Many Requests',
               }
 
+          def retry_delay(error):
+              hint = re.search(r'Please try again after (.+? GMT)', error)
+              if not hint:
+                  return 605
+              deadline = email.utils.parsedate_to_datetime(hint[1]).timestamp()
+              return max(5, math.ceil(deadline - time.time()) + 5)
+
           graph['ccsrvlib'].update(expected - {'ccsrvlib'})
           order = list(graphlib.TopologicalSorter(graph).static_order())
           if order[-1] != 'ccsrvlib':
@@ -120,8 +129,9 @@ jobs:
                       error = result.stderr.replace(token, '[redacted]')
                       if retry == 3 or not throttled(error, name, version):
                           raise SystemExit(error)
-                      print(f'{name}: registry throttled publication; waiting 10 minutes before checking again', flush=True)
-                      time.sleep(600)
+                      delay = retry_delay(error)
+                      print(f'{name}: registry throttled publication, rechecking in {delay} seconds', flush=True)
+                      time.sleep(delay)
                   for attempt in range(60):
                       if visible(name):
                           break
